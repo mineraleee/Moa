@@ -1,0 +1,63 @@
+package com.example.moa.ui
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.moa.core.designsystem.component.MoaNavigationBar
+import com.example.moa.core.designsystem.component.MoaNavigationBarItem
+import com.example.moa.core.designsystem.theme.MoaTheme
+import com.example.moa.navigation.MoaNavHost
+import com.example.moa.navigation.BottomNavTab
+import com.example.moa.navigation.navigateToBottomNavTab
+
+@Composable
+fun MoaApp(navController: NavHostController = rememberNavController()) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+    val currentTab = BottomNavTab.entries.firstOrNull { currentDestination.isInTab(it) }
+
+    Scaffold(
+        // Matches the main tabs' blush background (visible behind the bar's rounded corners).
+        containerColor = MoaTheme.colors.backgroundBlush,
+        // Each screen handles its own status-bar insets (edge-to-edge headers).
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (currentTab != null) {
+                MoaNavigationBar {
+                    BottomNavTab.entries.forEach { tab ->
+                        MoaNavigationBarItem(
+                            selected = tab == currentTab,
+                            onClick = { navController.navigateToBottomNavTab(tab) },
+                            icon = tab.icon,
+                            label = stringResource(tab.label),
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        MoaNavHost(
+            navController = navController,
+            modifier = Modifier
+                .padding(innerPadding)
+                // Mark the bottom-bar space as already used, so screens using imePadding()
+                // only add (keyboard − bottom bar) instead of the full keyboard height.
+                // Without this an empty gap appears above the keyboard.
+                .consumeWindowInsets(innerPadding),
+        )
+    }
+}
+
+private fun NavDestination?.isInTab(tab: BottomNavTab): Boolean =
+    this?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
