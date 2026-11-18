@@ -1,3 +1,83 @@
 <resources>
     <string name="app_name">Moa</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="action_create_account">Create account</string>
+    <string name="action_log_in">Log in</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="cd_hide_password">Hide password</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_1_title">Every Won Finds Its Pocket</string>
+    <string name="onboarding_1_highlight">Pocket</string>
+    <string name="onboarding_1_body">Moa sorts your card spending into pockets, so you always know where your money goes.</string>
+    <string name="onboarding_2_title">Stay Within Your Budget</string>
+    <string name="onboarding_2_highlight">Budget</string>
+    <string name="onboarding_2_body">Give each pocket a budget. We\'ll nudge you before you go over it.</string>
+    <string name="onboarding_3_title">Wrong Pocket? Fix It in One Tap</string>
+    <string name="onboarding_3_highlight">Fix It</string>
+    <string name="onboarding_3_body">Move a transaction in seconds, and Moa remembers it next time.</string>
+
+    <!-- Auth: fields -->
+    <string name="field_name">Name</string>
+    <string name="field_name_placeholder">What should we call you?</string>
+    <string name="field_email">Email</string>
+    <string name="field_email_placeholder">name@email.com</string>
+    <string name="field_password">Password</string>
+
+    <!-- Login -->
+    <string name="login_title">Welcome Back!</string>
+    <string name="login_subtitle">Ready to see how your month is going? Your pockets are right here.</string>
+    <string name="login_subtitle_emphasis">Your pockets are right here.</string>
+    <string name="login_password_placeholder">Enter your password</string>
+    <string name="login_forgot_password">Forgot password?</string>
+    <string name="login_no_account">Don\'t have an account? Sign up</string>
+    <string name="login_no_account_link">Sign up</string>
+
+    <!-- Register -->
+    <string name="register_title">Create Your Account!</string>
+    <string name="register_subtitle">It takes less than a minute. Your bank comes next.</string>
+    <string name="register_subtitle_emphasis">Your bank comes next.</string>
+    <string name="register_password_placeholder">At least 8 characters</string>
+    <string name="register_password_hint">Use 8 or more characters with a number.</string>
+    <string name="register_terms">By continuing, you agree to our Terms and Privacy Policy.</string>
+    <string name="register_terms_link">Terms</string>
+    <string name="register_privacy_link">Privacy Policy</string>
+    <string name="register_have_account">Already have an account? Log in</string>
+    <string name="register_have_account_link">Log in</string>
+
+    <!-- Main navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_pockets">Pockets</string>
+    <string name="nav_currency">Currency</string>
+    <string name="nav_profile">Profile</string>
+    <string name="coming_soon_title">Coming soon</string>
+    <string name="coming_soon_body">This page is still being designed.</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_edit">edit</string>
+    <string name="cd_edit_photo">Edit profile photo</string>
+    <string name="profile_stat_pockets">Pockets</string>
+    <string name="profile_stat_transactions">Transactions</string>
+    <string name="profile_stat_banks">Bank Linked</string>
+    <string name="profile_connected_bank">Connected Bank</string>
+    <string name="profile_card_masked">Card •••• %1$s</string>
+    <string name="profile_connect_another_bank">Connect another bank</string>
+    <string name="profile_log_out">Log Out</string>
+
+    <!-- Connect bank -->
+    <string name="connect_bank_title">Connect Your Bank</string>
+    <string name="connect_bank_subtitle">Enter your bank account name and password</string>
+    <string name="connect_bank_name_placeholder">Your Name</string>
+    <string name="connect_bank_password_placeholder">Enter your password</string>
+    <string name="connect_bank_next_title">What happens next?</string>
+    <string name="connect_bank_next_token">Moa connects and gets an access token</string>
+    <string name="connect_bank_next_transactions">Card transactions load automatically</string>
+    <string name="connect_bank_next_no_move">Moa can never move money</string>
+    <string name="connect_bank_action">Connect</string>
+    <string name="connect_bank_success_title">Bank Connected!</string>
+    <string name="connect_bank_success_body">%1$s is linked and your card transactions are now in Moa.</string>
+    <string name="connect_bank_success_action">Go to Home</string>
 </resources>
