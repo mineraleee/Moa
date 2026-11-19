@@ -57,8 +57,11 @@ fun MoaNavHost(
             },
         )
 
-        // ── Main (bottom bar tabs) ──
-        homeScreen()
+        // Main (bottom bar tabs)
+        homeScreen(
+            onAddCardClick = { navController.navigateToConnectBank() },
+            onSeeAllPocketsClick = { navController.navigateToBottomNavTab(BottomNavTab.POCKETS) },
+        )
         pocketsScreen()
         currencyScreen()
         profileGraph(
@@ -78,7 +81,7 @@ fun MoaNavHost(
     }
 }
 
-/** Enter the main area, removing onboarding/auth screens from the back stack. */
+// Enter the main area, removing onboarding/auth screens from the back stack.
 private fun NavHostController.navigateToMain() {
     navigate(HomeRoute) {
         popUpTo(graph.id) { inclusive = true }

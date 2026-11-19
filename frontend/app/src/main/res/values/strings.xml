@@ -80,4 +80,46 @@
     <string name="connect_bank_success_title">Bank Connected!</string>
     <string name="connect_bank_success_body">%1$s is linked and your card transactions are now in Moa.</string>
     <string name="connect_bank_success_action">Go to Home</string>
+
+    <!-- Pocket categories -->
+    <string name="category_food">Food</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_transport">Transport</string>
+    <string name="category_cafe">Cafe</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hello, %1$s</string>
+    <string name="home_greeting_subtitle">Here\'s your month so far.</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="home_my_cards">My Cards</string>
+    <string name="home_add_card">Add card</string>
+    <string name="home_card_selected">Selected</string>
+    <string name="home_card_spent">Spent this month</string>
+    <string name="home_card_masked">•••• %1$s</string>
+    <string name="home_budget_used">%1$d%% used</string>
+    <string name="home_budget_of">%1$s of %2$s budget</string>
+    <string name="home_budget_left">Left</string>
+    <string name="home_budget_daily_average">Daily Average</string>
+    <string name="home_budget_days_left">Days Left</string>
+    <string name="home_pockets">Pockets</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_this_week">This week</string>
+    <string name="home_this_week_subtitle">Daily spending, Mon to Sun</string>
+    <string name="home_recent_transactions">Recent Transactions</string>
+
+    <!-- Currency -->
+    <string name="currency_title">Compare Rates</string>
+    <string name="currency_subtitle">Compare rates and find the best deal</string>
+    <string name="currency_you_send">You send</string>
+    <string name="currency_receiver_gets_in">Receiver gets in</string>
+    <string name="currency_receiver_gets">Receiver gets</string>
+    <string name="currency_rate">Rate</string>
+    <string name="currency_fee">Fee</string>
+    <string name="currency_swap">Swap currencies</string>
+    <string name="currency_filter_all">All</string>
+    <string name="currency_filter_apps">Remittance Apps</string>
+    <string name="currency_filter_banks">Banks</string>
+    <string name="currency_type_bank">Bank</string>
+    <string name="currency_type_app">Remittance app</string>
+    <string name="currency_empty">No providers for this filter.</string>
 </resources>
