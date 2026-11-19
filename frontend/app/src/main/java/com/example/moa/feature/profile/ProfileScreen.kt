@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.moa.R
 import com.example.moa.core.designsystem.component.MoaDashedButton
 import com.example.moa.core.designsystem.component.MoaIllustrations
+import com.example.moa.core.designsystem.component.MoaSectionHeader
 import com.example.moa.core.designsystem.component.MoaSvgImage
 import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.feature.profile.component.BankAccountCard
@@ -98,11 +99,7 @@ fun ProfileContent(
 
         Column(Modifier.padding(horizontal = spacing.screenHorizontal)) {
             Spacer(Modifier.height(spacing.xl))
-            Text(
-                text = stringResource(R.string.profile_connected_bank),
-                style = MoaTheme.typography.titleMedium,
-                color = colors.textPrimary,
-            )
+            MoaSectionHeader(title = stringResource(R.string.profile_connected_bank))
             Spacer(Modifier.height(spacing.sm))
             uiState.connectedBanks.forEach { account ->
                 BankAccountCard(account = account)
