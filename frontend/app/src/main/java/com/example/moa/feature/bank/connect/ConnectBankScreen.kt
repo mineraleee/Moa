@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +44,7 @@ import com.example.moa.core.designsystem.component.MoaPrimaryButton
 import com.example.moa.core.designsystem.component.MoaTextField
 import com.example.moa.core.designsystem.component.MoaTopBar
 import com.example.moa.core.designsystem.theme.MoaTheme
+import com.example.moa.core.ui.message
 
 @Composable
 fun ConnectBankScreen(
@@ -94,7 +96,12 @@ fun ConnectBankContent(
                 label = stringResource(R.string.field_name),
                 placeholder = stringResource(R.string.connect_bank_name_placeholder),
                 leadingIcon = R.drawable.ic_person,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                // It's a bank login ID (e.g. "minji.demo"): no auto-correct / auto-capitalisation.
+                keyboardOptions = KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Ascii,
+                    imeAction = ImeAction.Next,
+                ),
             )
             Spacer(Modifier.height(spacing.md))
             MoaPasswordField(
@@ -102,11 +109,26 @@ fun ConnectBankContent(
                 onValueChange = onPasswordChange,
                 label = stringResource(R.string.field_password),
                 placeholder = stringResource(R.string.connect_bank_password_placeholder),
-                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                keyboardActions = KeyboardActions(onDone = {
+                    focusManager.clearFocus()
+                    onConnectClick()
+                }),
             )
             Spacer(Modifier.height(spacing.lg))
             WhatHappensNextCard()
-            Spacer(Modifier.height(spacing.xl))
+            Spacer(Modifier.height(spacing.lg))
+            val errorText = when {
+                uiState.showEmptyFieldsError -> stringResource(R.string.connect_bank_error_empty)
+                else -> uiState.error?.message()
+            }
+            if (errorText != null) {
+                Text(
+                    text = errorText,
+                    style = MoaTheme.typography.bodySmall,
+                    color = MoaTheme.colors.statusOverLimit,
+                )
+                Spacer(Modifier.height(spacing.sm))
+            }
             MoaPrimaryButton(
                 text = stringResource(R.string.connect_bank_action),
                 onClick = {
@@ -119,10 +141,13 @@ fun ConnectBankContent(
         }
     }
 
-    uiState.connectedBankName?.let { bankName ->
+    if (uiState.importedTransactions != null) {
         MoaMessageDialog(
             title = stringResource(R.string.connect_bank_success_title),
-            message = stringResource(R.string.connect_bank_success_body, bankName),
+            message = stringResource(
+                R.string.connect_bank_success_body,
+                stringResource(R.string.connect_bank_bank_name),
+            ),
             confirmText = stringResource(R.string.connect_bank_success_action),
             onConfirm = {
                 onSuccessDismiss()

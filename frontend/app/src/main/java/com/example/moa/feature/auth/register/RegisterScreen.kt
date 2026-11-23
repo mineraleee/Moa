@@ -28,6 +28,7 @@ import com.example.moa.core.designsystem.component.MoaPrimaryButton
 import com.example.moa.core.designsystem.component.MoaTextField
 import com.example.moa.core.designsystem.component.TextLink
 import com.example.moa.core.designsystem.theme.MoaTheme
+import com.example.moa.core.ui.ApiErrorText
 import com.example.moa.feature.auth.component.AuthScaffold
 
 @Composable
@@ -123,6 +124,7 @@ fun RegisterContent(
             }),
         )
         Spacer(Modifier.height(spacing.lg))
+        ApiErrorText(error = uiState.error)
         MoaPrimaryButton(
             text = stringResource(R.string.action_create_account),
             onClick = onCreateAccountClick,

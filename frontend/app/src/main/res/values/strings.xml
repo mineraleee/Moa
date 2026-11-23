@@ -122,4 +122,34 @@
     <string name="currency_type_bank">Bank</string>
     <string name="currency_type_app">Remittance app</string>
     <string name="currency_empty">No providers for this filter.</string>
+
+    <!-- Errors -->
+    <string name="error_unreachable">Can’t reach the Moa server. Check that the backend is running and your phone is connected.</string>
+    <string name="error_timeout">The bank is taking too long to respond. Please try again.</string>
+    <string name="error_unauthorized">Your session has expired. Please log in again.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="connect_bank_error_empty">Enter your bank ID and password.</string>
+    <string name="connect_bank_bank_name">MOA Bank</string>
+
+    <!-- Common actions -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Try again</string>
+
+    <!-- Pocket categories from moa-backend -->
+    <string name="category_fun">Fun</string>
+    <string name="category_others">Others</string>
+    <string name="pocket_no_budget">No budget yet</string>
+
+    <!-- Home (backend data) -->
+    <string name="home_greeting_anonymous">Hello!</string>
+    <string name="home_connect_bank">Connect your bank</string>
+    <string name="home_budget_not_set">No budget set</string>
+    <string name="home_pockets_hint">Tap a pocket to set its monthly budget.</string>
+    <string name="home_no_transactions">No transactions yet. Connect your bank, then pull down to refresh.</string>
+    <string name="home_uncategorized">Uncategorized</string>
+    <string name="home_move_title">Move to pocket</string>
+    <string name="home_move_subtitle">%1$s · %2$s</string>
+    <string name="home_edit_budget_title">%1$s budget</string>
+    <string name="home_edit_budget_label">Monthly budget (₩)</string>
 </resources>
