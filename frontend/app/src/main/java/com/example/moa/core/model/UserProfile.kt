@@ -15,6 +15,6 @@ data class BankAccount(
     val id: String,
     val bankName: String,
     val cardLast4: String,
-    /** Local logo for the mock. Will become a URL once the API provides it. */
+//    Local logo for the mock. Will become a URL once the API provides it.
     @param:DrawableRes val logo: Int,
 )
