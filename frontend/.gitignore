@@ -9,3 +9,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase client config — share privately, never commit (repo is public)
+google-services.json
