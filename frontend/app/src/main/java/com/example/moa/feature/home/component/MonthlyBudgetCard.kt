@@ -23,13 +23,13 @@ import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.core.util.formatWon
 import kotlin.math.roundToInt
 
-/** "November 2026 · 69% used" summary with progress bar and Left / Daily Average / Days Left. */
 @Composable
 fun MonthlyBudgetCard(
     monthLabel: String,
     spent: Long,
     budget: Long,
     progress: Float,
+    hasBudget: Boolean,
     left: Long,
     dailyAverage: Long,
     daysLeft: Int,
@@ -51,7 +51,11 @@ fun MonthlyBudgetCard(
             ) {
                 Text(text = monthLabel, style = MoaTheme.typography.titleSmall, color = colors.textPrimary)
                 Text(
-                    text = stringResource(R.string.home_budget_used, (progress * 100).roundToInt()),
+                    text = if (hasBudget) {
+                        stringResource(R.string.home_budget_used, (progress * 100).roundToInt())
+                    } else {
+                        stringResource(R.string.home_budget_not_set)
+                    },
                     style = MoaTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )

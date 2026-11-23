@@ -1,98 +1,254 @@
 package com.example.moa.feature.home
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.moa.core.data.repository.AuthRepository
+import com.example.moa.core.data.repository.BankRepository
+import com.example.moa.core.data.repository.PocketRepository
+import com.example.moa.core.data.repository.TransactionRepository
+import com.example.moa.core.di.AppContainer
 import com.example.moa.core.model.PaymentCard
 import com.example.moa.core.model.Pocket
-import com.example.moa.core.model.PocketCategory
 import com.example.moa.core.model.Transaction
+import com.example.moa.core.network.ApiError
+import com.example.moa.core.network.apiError
+import com.example.moa.core.util.SeoulZone
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 data class DaySpending(
     val label: String,
     val amount: Long,
+    /** Days after today: drawn as an empty dashed bar. */
     val isFuture: Boolean,
 )
 
 data class HomeUiState(
-    val userName: String,
-    val cards: List<PaymentCard>,
-    val selectedCardId: String,
-    val monthLabel: String,
-    val monthlyBudget: Long,
-    val dayOfMonth: Int,
-    val daysLeft: Int,
-    val pockets: List<Pocket>,
-    val week: List<DaySpending>,
-    val selectedDayIndex: Int,
-    val recentTransactions: List<Transaction>,
+    val today: LocalDate = LocalDate.now(SeoulZone),
+    /** First load in progress (nothing to show yet). */
+    val isLoading: Boolean = true,
+    /** Pull-to-refresh in progress. */
+    val isRefreshing: Boolean = false,
+    /** First load failed → full-screen error with "Try again". */
+    val loadError: ApiError? = null,
+    /** A refresh / move / budget update failed → inline message, data stays visible. */
+    val actionError: ApiError? = null,
+    val userName: String? = null,
+    val pockets: List<Pocket> = emptyList(),
+    /** All transactions, newest first (every month). */
+    val transactions: List<Transaction> = emptyList(),
+    val selectedCardId: String? = null,
+    val selectedDayIndex: Int = today.dayOfWeek.value - 1,
+    /** Non-null → "Move to pocket" sheet is open for this transaction. */
+    val movingTransaction: Transaction? = null,
+    /** Non-null → budget dialog is open for this pocket. */
+    val editingPocket: Pocket? = null,
+    val isSaving: Boolean = false,
 ) {
-    val userInitial: String get() = userName.trim().firstOrNull()?.uppercase() ?: "?"
-    val selectedCard: PaymentCard? get() = cards.firstOrNull { it.id == selectedCardId }
+    val hasData: Boolean get() = pockets.isNotEmpty() || transactions.isNotEmpty()
 
-    // Monthly summary follows the selected card.
-    val spentThisMonth: Long get() = selectedCard?.spentThisMonth ?: 0
+    val userInitial: String get() = userName?.trim()?.firstOrNull()?.uppercase() ?: "M"
+
+    val pocketsById: Map<String, Pocket> get() = pockets.associateBy { it.id }
+
+    val monthLabel: String get() = today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US))
+
+    // ---- Monthly summary (all pockets) ----
+    val monthlyBudget: Long get() = pockets.sumOf { it.budget }
+    val spentThisMonth: Long get() = pockets.sumOf { it.spent }
+    val hasBudget: Boolean get() = monthlyBudget > 0
     val budgetLeft: Long get() = (monthlyBudget - spentThisMonth).coerceAtLeast(0)
     val budgetProgress: Float get() = if (monthlyBudget <= 0) 0f else spentThisMonth.toFloat() / monthlyBudget
-    val dailyAverage: Long get() = if (dayOfMonth <= 0) 0 else spentThisMonth / dayOfMonth
+    val dailyAverage: Long get() = spentThisMonth / today.dayOfMonth
+    val daysLeft: Int get() = today.lengthOfMonth() - today.dayOfMonth
+
+    private val thisMonthDebits: List<Transaction>
+        get() = transactions.filter { txn ->
+            txn.isDebit && txn.approvedAt?.atZoneSameInstant(SeoulZone)?.let {
+                it.year == today.year && it.month == today.month
+            } == true
+        }
+
+    /**
+     * The backend has no accounts endpoint yet, so cards are derived from the bank account
+     * of each transaction this month.
+     */
+    val cards: List<PaymentCard>
+        get() = thisMonthDebits.groupBy { it.accountId }.map { (accountId, txns) ->
+            PaymentCard(
+                id = accountId,
+                bankName = BANK_NAME,
+                cardLast4 = null,
+                spentThisMonth = txns.sumOf { it.amount },
+            )
+        }
+
+    // ---- This week (Mon–Sun) ----
+    val week: List<DaySpending>
+        get() {
+            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val byDate = transactions
+                .filter { it.isDebit }
+                .groupBy { it.approvedAt?.atZoneSameInstant(SeoulZone)?.toLocalDate() }
+            return (0L until 7L).map { offset ->
+                val date = monday.plusDays(offset)
+                DaySpending(
+                    label = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US),
+                    amount = byDate[date].orEmpty().sumOf { it.amount },
+                    isFuture = date.isAfter(today),
+                )
+            }
+        }
+
     val weekTotal: Long get() = week.sumOf { it.amount }
+
+    val recentTransactions: List<Transaction> get() = transactions.take(RECENT_COUNT)
+
+    companion object {
+        // TODO: use the real bank name once the backend exposes the user's accounts.
+        const val BANK_NAME = "MOA Bank"
+        const val RECENT_COUNT = 5
+    }
 }
 
-class HomeViewModel : ViewModel() {
+class HomeViewModel(
+    private val authRepository: AuthRepository = AppContainer.authRepository,
+    private val bankRepository: BankRepository = AppContainer.bankRepository,
+    private val pocketRepository: PocketRepository = AppContainer.pocketRepository,
+    private val transactionRepository: TransactionRepository = AppContainer.transactionRepository,
+) : ViewModel() {
 
-    // TODO: replace the mock with card / pocket / transaction repositories once the API is ready.
-    private val _uiState = MutableStateFlow(createMockHomeState(LocalDate.now()))
+    private val _uiState = MutableStateFlow(HomeUiState(userName = authRepository.displayName))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    private var loadJob: Job? = null
+
+    fun onScreenShown() {
+        if (loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
+            val firstLoad = !_uiState.value.hasData
+            if (firstLoad) _uiState.update { it.copy(isLoading = true, loadError = null) }
+            loadData { state, error ->
+                if (firstLoad) state.copy(loadError = error) else state.copy(actionError = error)
+            }
+            _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    fun onRetry() {
+        loadJob?.cancel()
+        _uiState.update { it.copy(loadError = null) }
+        onScreenShown()
+    }
+
+    fun onRefresh() {
+        if (_uiState.value.isRefreshing) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true, actionError = null) }
+            bankRepository.sync().onFailure { e ->
+                val error = e.apiError
+                // 400 "Bank is not connected yet" is expected before connecting — not an error to show.
+                if (!(error is ApiError.Server && error.code == 400)) {
+                    _uiState.update { it.copy(actionError = error) }
+                }
+            }
+            loadData { state, error -> state.copy(actionError = error) }
+            _uiState.update { it.copy(isRefreshing = false) }
+        }
+    }
 
     fun onCardSelected(cardId: String) = _uiState.update { it.copy(selectedCardId = cardId) }
 
     fun onDaySelected(index: Int) = _uiState.update { state ->
         if (state.week.getOrNull(index)?.isFuture == false) state.copy(selectedDayIndex = index) else state
     }
-}
 
-internal fun createMockHomeState(today: LocalDate): HomeUiState {
-    val todayIndex = today.dayOfWeek.value - 1 // Monday = 0
-    val mockDaily = listOf(32_000L, 19_500L, 43_000L, 37_500L, 52_000L, 27_000L, 14_000L)
-    val week = DayOfWeek.entries.mapIndexed { index, day ->
-        val isFuture = index > todayIndex
-        DaySpending(
-            label = day.getDisplayName(TextStyle.SHORT, Locale.US),
-            amount = if (isFuture) 0 else mockDaily[index],
-            isFuture = isFuture,
-        )
+    fun onDismissActionError() = _uiState.update { it.copy(actionError = null) }
+
+    // Move a transaction to another pocket
+
+    fun onTransactionClick(transaction: Transaction) =
+        _uiState.update { it.copy(movingTransaction = transaction, actionError = null) }
+
+    fun onMoveDismiss() = _uiState.update { if (it.isSaving) it else it.copy(movingTransaction = null) }
+
+    fun onMoveToPocket(pocketId: String) {
+        val transaction = _uiState.value.movingTransaction ?: return
+        if (transaction.pocketId == pocketId) {
+            onMoveDismiss()
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            transactionRepository.moveTransaction(transaction.id, pocketId)
+                .onSuccess {
+                    _uiState.update { it.copy(movingTransaction = null) }
+                    // Pocket totals change on the server → reload everything.
+                    loadData { state, error -> state.copy(actionError = error) }
+                }
+                .onFailure { e -> _uiState.update { it.copy(actionError = e.apiError) } }
+            _uiState.update { it.copy(isSaving = false) }
+        }
     }
 
-    return HomeUiState(
-        userName = "CAUde",
-        cards = listOf(
-            PaymentCard(id = "hana", bankName = "Hana Bank", cardLast4 = "1234", spentThisMonth = 1_248_000),
-            PaymentCard(id = "shinhan", bankName = "Shinhan Bank", cardLast4 = "5678", spentThisMonth = 432_500),
-            PaymentCard(id = "kakao", bankName = "KakaoBank", cardLast4 = "9012", spentThisMonth = 86_000),
-        ),
-        selectedCardId = "hana",
-        monthLabel = today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)),
-        monthlyBudget = 1_800_000,
-        dayOfMonth = today.dayOfMonth,
-        daysLeft = today.lengthOfMonth() - today.dayOfMonth,
-        pockets = listOf(
-            Pocket("food", "Food", PocketCategory.FOOD, spent = 420_000, budget = 500_000),
-            Pocket("shopping", "Shopping", PocketCategory.SHOPPING, spent = 310_000, budget = 300_000),
-            Pocket("transport", "Transport", PocketCategory.TRANSPORT, spent = 96_000, budget = 200_000),
-            Pocket("cafe", "Cafe", PocketCategory.CAFE, spent = 74_000, budget = 120_000),
-        ),
-        week = week,
-        selectedDayIndex = todayIndex,
-        recentTransactions = listOf(
-            Transaction("t1", "GS25 Gangnam", PocketCategory.FOOD, amount = 4_000, time = "14:05"),
-            Transaction("t2", "Subway", PocketCategory.TRANSPORT, amount = 1_500, time = "14:05"),
-        ),
-    )
+    // Set a pocket's monthly budget
+
+    fun onPocketClick(pocket: Pocket) = _uiState.update { it.copy(editingPocket = pocket, actionError = null) }
+
+    fun onBudgetDismiss() = _uiState.update { if (it.isSaving) it else it.copy(editingPocket = null) }
+
+    fun onBudgetSave(budget: Long) {
+        val pocket = _uiState.value.editingPocket ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            pocketRepository.updatePocket(pocket.id, budget = budget)
+                .onSuccess { updated ->
+                    _uiState.update { state ->
+                        state.copy(
+                            editingPocket = null,
+                            pockets = state.pockets.map { if (it.id == updated.id) updated else it },
+                        )
+                    }
+                }
+                .onFailure { e -> _uiState.update { it.copy(actionError = e.apiError) } }
+            _uiState.update { it.copy(isSaving = false) }
+        }
+    }
+
+//    Fetch pockets + transactions in parallel
+    private suspend fun loadData(onError: (state: HomeUiState, error: ApiError) -> HomeUiState) {
+        val (pocketsResult, transactionsResult) = coroutineScope {
+            val pockets = async { pocketRepository.getPockets() }
+            val transactions = async { transactionRepository.getTransactions() }
+            pockets.await() to transactions.await()
+        }
+        val failure = pocketsResult.exceptionOrNull() ?: transactionsResult.exceptionOrNull()
+        if (failure != null) {
+            _uiState.update { onError(it, failure.apiError) }
+            return
+        }
+        _uiState.update { state ->
+            val transactions = transactionsResult.getOrThrow()
+            val cardIds = transactions.map { it.accountId }.toSet()
+            state.copy(
+                today = LocalDate.now(SeoulZone),
+                pockets = pocketsResult.getOrThrow(),
+                transactions = transactions,
+                loadError = null,
+                selectedCardId = state.selectedCardId?.takeIf { it in cardIds } ?: transactions.firstOrNull()?.accountId,
+            )
+        }
+    }
 }

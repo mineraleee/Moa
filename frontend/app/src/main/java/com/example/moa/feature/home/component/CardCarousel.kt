@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.moa.R
+import com.example.moa.core.designsystem.component.MoaDashedButton
 import com.example.moa.core.designsystem.component.MoaPageIndicator
 import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.core.model.PaymentCard
@@ -31,15 +32,26 @@ import com.example.moa.core.util.formatWon
 
 private val CardHeight = 156.dp
 
-/** Swipeable "My Cards" carousel; the next card peeks in from the right. Tap a card to select it. */
+//Swipeable "My Cards" carousel; the next card peeks in from the right. Tap a card to select it.
 @Composable
 fun CardCarousel(
     cards: List<PaymentCard>,
-    selectedCardId: String,
+    selectedCardId: String?,
     onCardClick: (PaymentCard) -> Unit,
+    onConnectBankClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoaTheme.spacing
+    if (cards.isEmpty()) {
+        MoaDashedButton(
+            text = stringResource(R.string.home_connect_bank),
+            onClick = onConnectBankClick,
+            modifier = modifier
+                .padding(horizontal = spacing.screenHorizontal)
+                .height(CardHeight),
+        )
+        return
+    }
     val pagerState = rememberPagerState(
         initialPage = cards.indexOfFirst { it.id == selectedCardId }.coerceAtLeast(0),
         pageCount = { cards.size },
@@ -128,12 +140,14 @@ private fun PaymentCardItem(
                 color = colors.textPrimary.copy(alpha = 0.75f),
             )
             Text(text = card.spentThisMonth.formatWon(), style = MoaTheme.typography.amountLarge, color = colors.textPrimary)
-            Spacer(Modifier.height(spacing.xxs))
-            Text(
-                text = stringResource(R.string.home_card_masked, card.cardLast4),
-                style = MoaTheme.typography.bodySmall,
-                color = colors.textPrimary,
-            )
+            card.cardLast4?.let { last4 ->
+                Spacer(Modifier.height(spacing.xxs))
+                Text(
+                    text = stringResource(R.string.home_card_masked, last4),
+                    style = MoaTheme.typography.bodySmall,
+                    color = colors.textPrimary,
+                )
+            }
         }
     }
 }

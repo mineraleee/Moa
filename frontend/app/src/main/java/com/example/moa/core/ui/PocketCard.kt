@@ -11,7 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.moa.R
 import com.example.moa.core.designsystem.component.MoaCard
 import com.example.moa.core.designsystem.component.MoaProgressBar
 import com.example.moa.core.designsystem.component.MoaSvgImage
@@ -48,7 +50,11 @@ fun PocketCard(
                 Spacer(Modifier.height(spacing.xxs))
                 Text(text = pocket.spent.formatWon(), style = MoaTheme.typography.titleMedium, color = colors.textPrimary)
                 Text(
-                    text = "/" + pocket.budget.formatWon(),
+                    text = if (pocket.hasBudget) {
+                        "/" + pocket.budget.formatWon()
+                    } else {
+                        stringResource(R.string.pocket_no_budget)
+                    },
                     style = MoaTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )

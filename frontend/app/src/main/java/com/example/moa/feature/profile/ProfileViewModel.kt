@@ -1,27 +1,52 @@
 package com.example.moa.feature.profile
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.moa.R
+import com.example.moa.core.data.repository.AuthRepository
+import com.example.moa.core.data.repository.PocketRepository
+import com.example.moa.core.data.repository.TransactionRepository
+import com.example.moa.core.di.AppContainer
 import com.example.moa.core.model.BankAccount
 import com.example.moa.core.model.UserProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class ProfileUiState(
     val user: UserProfile,
     val connectedBanks: List<BankAccount>,
 )
 
-class ProfileViewModel : ViewModel() {
+class ProfileViewModel(
+    private val authRepository: AuthRepository = AppContainer.authRepository,
+    private val pocketRepository: PocketRepository = AppContainer.pocketRepository,
+    private val transactionRepository: TransactionRepository = AppContainer.transactionRepository,
+) : ViewModel() {
 
-    // TODO: replace the mock with data from the user / bank repositories once the API is ready.
+    // TODO: name, email and connected banks are still mock — moa-backend has no profile/accounts endpoint yet.
     private val _uiState = MutableStateFlow(MockProfile)
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
-    fun onLogoutClick() {
-        // TODO: clear the session/token once auth is wired to the backend.
+    /** Called each time Profile becomes visible: refresh the pocket / transaction counts. */
+    fun onScreenShown() {
+        viewModelScope.launch {
+            pocketRepository.getPockets().onSuccess { pockets ->
+                _uiState.update { it.copy(user = it.user.copy(pocketCount = pockets.size)) }
+            }
+            transactionRepository.getTransactions().onSuccess { transactions ->
+                _uiState.update { it.copy(user = it.user.copy(transactionCount = transactions.size)) }
+            }
+        }
     }
+
+    /**
+     * Signs out of Firebase. Note: with the temporary anonymous login, signing back in creates
+     * a NEW anonymous user, so the bank has to be connected again.
+     */
+    fun onLogoutClick() = authRepository.signOut()
 }
 
 internal val MockProfile = ProfileUiState(

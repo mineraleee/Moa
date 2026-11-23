@@ -40,7 +40,6 @@ private val ChartHeight = 120.dp
 private val BarWidth = 28.dp
 private val TooltipSlot = 28.dp
 
-/** "This week" bar chart (Mon–Sun). Tap a past day to show its amount. */
 @Composable
 fun WeeklySpendingCard(
     week: List<DaySpending>,

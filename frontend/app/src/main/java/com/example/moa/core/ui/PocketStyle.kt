@@ -13,18 +13,22 @@ import com.example.moa.core.model.PocketCategory
 val PocketCategory.labelRes: Int
     get() = when (this) {
         PocketCategory.FOOD -> R.string.category_food
-        PocketCategory.SHOPPING -> R.string.category_shopping
         PocketCategory.TRANSPORT -> R.string.category_transport
+        PocketCategory.SHOPPING -> R.string.category_shopping
+        PocketCategory.FUN -> R.string.category_fun
         PocketCategory.CAFE -> R.string.category_cafe
+        PocketCategory.OTHERS -> R.string.category_others
     }
 
-//Card header illustration
+//Card header illustration (asset path, see `assets/pockets`)
 val PocketCategory.illustration: String
     get() = when (this) {
         PocketCategory.FOOD -> "pockets/food.svg"
-        PocketCategory.SHOPPING -> "pockets/shopping.svg"
         PocketCategory.TRANSPORT -> "pockets/transport.svg"
+        PocketCategory.SHOPPING -> "pockets/shopping.svg"
+        PocketCategory.FUN -> "pockets/fun.svg"
         PocketCategory.CAFE -> "pockets/cafe.svg"
+        PocketCategory.OTHERS -> "pockets/others.svg"
     }
 
 const val POCKET_ILLUSTRATION_RATIO = 165f / 104f
@@ -33,9 +37,10 @@ val PocketCategory.tint: Color
     @Composable @ReadOnlyComposable
     get() = when (this) {
         PocketCategory.FOOD -> MoaTheme.colors.tintMint
-        PocketCategory.SHOPPING -> MoaTheme.colors.tintRose
         PocketCategory.TRANSPORT -> MoaTheme.colors.tintSky
-        PocketCategory.CAFE -> MoaTheme.colors.tintPeach
+        PocketCategory.SHOPPING -> MoaTheme.colors.tintRose
+        PocketCategory.FUN, PocketCategory.CAFE -> MoaTheme.colors.tintPeach
+        PocketCategory.OTHERS -> MoaTheme.colors.backgroundBlush
     }
 
 //Budget status colour
