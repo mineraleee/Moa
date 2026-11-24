@@ -48,6 +48,8 @@ fun MoaTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+//    true → no keyboard/editing; used by [MoaDropdownField].
+    readOnly: Boolean = false,
 ) {
     val colors = MoaTheme.colors
     val typography = MoaTheme.typography
@@ -77,6 +79,7 @@ fun MoaTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
+            readOnly = readOnly,
             textStyle = typography.bodyMedium.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.primaryDark),
             visualTransformation = visualTransformation,

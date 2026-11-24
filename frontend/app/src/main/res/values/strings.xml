@@ -128,7 +128,7 @@
     <string name="error_timeout">The bank is taking too long to respond. Please try again.</string>
     <string name="error_unauthorized">Your session has expired. Please log in again.</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
-    <string name="connect_bank_error_empty">Enter your bank ID and password.</string>
+    <string name="connect_bank_error_empty">Choose your bank, then enter your bank ID and password.</string>
     <string name="connect_bank_bank_name">MOA Bank</string>
 
     <!-- Common actions -->
@@ -158,4 +158,8 @@
     <string name="profile_disconnect_title">Disconnect %1$s?</string>
     <string name="profile_disconnect_message">Your existing transactions will stay in Moa. New card payments will no longer sync until you connect again.</string>
     <string name="profile_disconnect_action">Disconnect</string>
+
+    <!-- Connect bank: bank picker -->
+    <string name="field_bank">Bank</string>
+    <string name="field_bank_placeholder">Bank</string>
 </resources>

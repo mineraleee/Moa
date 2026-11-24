@@ -7,6 +7,7 @@ import com.example.moa.core.network.ApiError
 import com.example.moa.core.network.ApiException
 import com.example.moa.core.network.toApiError
 import com.example.moa.core.di.AppContainer
+import com.example.moa.core.model.Bank
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +15,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ConnectBankUiState(
-//  Bank login ID, e.g. "minji.demo"
+    val banks: List<Bank> = Bank.SUPPORTED,
+    val selectedBank: Bank? = null,
     val accountName: String = "",
     val password: String = "",
     val isLoading: Boolean = false,
@@ -24,7 +26,8 @@ data class ConnectBankUiState(
 //  Non-null once the bank is linked → shows the success dialog
     val importedTransactions: Int? = null,
 ) {
-    val canSubmit: Boolean get() = accountName.isNotBlank() && password.isNotBlank() && !isLoading
+    val canSubmit: Boolean
+        get() = selectedBank != null && accountName.isNotBlank() && password.isNotBlank() && !isLoading
 }
 
 class ConnectBankViewModel(
@@ -33,6 +36,9 @@ class ConnectBankViewModel(
 
     private val _uiState = MutableStateFlow(ConnectBankUiState())
     val uiState: StateFlow<ConnectBankUiState> = _uiState.asStateFlow()
+
+    fun onBankSelected(bank: Bank) =
+        _uiState.update { it.copy(selectedBank = bank, showEmptyFieldsError = false, error = null) }
 
     fun onAccountNameChange(value: String) =
         _uiState.update { it.copy(accountName = value, showEmptyFieldsError = false, error = null) }
@@ -50,6 +56,8 @@ class ConnectBankViewModel(
 
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
+            // TODO: send state.selectedBank.code once moa-backend accepts a bank code
+            //  (it currently connects to the MOA bank mock only).
             bankRepository.connect(state.accountName, state.password)
                 .onSuccess { connection ->
                     _uiState.update {

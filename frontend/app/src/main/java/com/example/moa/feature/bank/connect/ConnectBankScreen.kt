@@ -38,12 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.moa.R
+import com.example.moa.core.designsystem.component.MoaDropdownField
 import com.example.moa.core.designsystem.component.MoaMessageDialog
 import com.example.moa.core.designsystem.component.MoaPasswordField
 import com.example.moa.core.designsystem.component.MoaPrimaryButton
 import com.example.moa.core.designsystem.component.MoaTextField
 import com.example.moa.core.designsystem.component.MoaTopBar
 import com.example.moa.core.designsystem.theme.MoaTheme
+import com.example.moa.core.model.Bank
 import com.example.moa.core.ui.message
 
 @Composable
@@ -55,6 +57,7 @@ fun ConnectBankScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ConnectBankContent(
         uiState = uiState,
+        onBankSelected = viewModel::onBankSelected,
         onAccountNameChange = viewModel::onAccountNameChange,
         onPasswordChange = viewModel::onPasswordChange,
         onConnectClick = viewModel::onConnectClick,
@@ -66,6 +69,7 @@ fun ConnectBankScreen(
 @Composable
 fun ConnectBankContent(
     uiState: ConnectBankUiState,
+    onBankSelected: (Bank) -> Unit,
     onAccountNameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConnectClick: () -> Unit,
@@ -90,6 +94,18 @@ fun ConnectBankContent(
         )
         Column(Modifier.padding(horizontal = spacing.screenHorizontal)) {
             Spacer(Modifier.height(spacing.xl))
+            MoaDropdownField(
+                label = stringResource(R.string.field_bank),
+                placeholder = stringResource(R.string.field_bank_placeholder),
+                options = uiState.banks,
+                selected = uiState.selectedBank,
+                onSelect = onBankSelected,
+                optionText = { it.nameEn },
+                optionSupportingText = { "${it.nameKo} · ${it.code}" },
+                leadingIcon = R.drawable.ic_credit_card,
+                isError = uiState.showEmptyFieldsError && uiState.selectedBank == null,
+            )
+            Spacer(Modifier.height(spacing.md))
             MoaTextField(
                 value = uiState.accountName,
                 onValueChange = onAccountNameChange,
@@ -146,7 +162,7 @@ fun ConnectBankContent(
             title = stringResource(R.string.connect_bank_success_title),
             message = stringResource(
                 R.string.connect_bank_success_body,
-                stringResource(R.string.connect_bank_bank_name),
+                uiState.selectedBank?.nameEn ?: stringResource(R.string.connect_bank_bank_name),
             ),
             confirmText = stringResource(R.string.connect_bank_success_action),
             onConfirm = {
@@ -232,6 +248,7 @@ private fun ConnectBankContentPreview() {
     MoaTheme {
         ConnectBankContent(
             uiState = ConnectBankUiState(),
+            onBankSelected = {},
             onAccountNameChange = {},
             onPasswordChange = {},
             onConnectClick = {},
