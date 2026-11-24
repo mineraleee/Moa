@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,12 +27,13 @@ fun BankAccountCard(
     account: BankAccount,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onDisconnectClick: (() -> Unit)? = null,
 ) {
     val spacing = MoaTheme.spacing
     MoaCard(
         modifier = modifier.fillMaxWidth(),
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+        contentPadding = PaddingValues(start = spacing.lg, end = spacing.xs, top = spacing.md, bottom = spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
@@ -40,7 +42,7 @@ fun BankAccountCard(
                 modifier = Modifier.size(36.dp),
             )
             Spacer(Modifier.width(spacing.md))
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = account.bankName,
                     style = MoaTheme.typography.titleMedium,
@@ -51,6 +53,16 @@ fun BankAccountCard(
                     style = MoaTheme.typography.bodySmall,
                     color = MoaTheme.colors.textSecondary,
                 )
+            }
+            if (onDisconnectClick != null) {
+                IconButton(onClick = onDisconnectClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_circle_minus),
+                        contentDescription = stringResource(R.string.cd_disconnect_bank, account.bankName),
+                        tint = MoaTheme.colors.statusOverLimit,
+                        modifier = Modifier.size(MoaTheme.sizes.iconMedium + 4.dp),
+                    )
+                }
             }
         }
     }

@@ -152,4 +152,10 @@
     <string name="home_move_subtitle">%1$s · %2$s</string>
     <string name="home_edit_budget_title">%1$s budget</string>
     <string name="home_edit_budget_label">Monthly budget (₩)</string>
+
+    <!-- Profile: disconnect bank -->
+    <string name="cd_disconnect_bank">Disconnect %1$s</string>
+    <string name="profile_disconnect_title">Disconnect %1$s?</string>
+    <string name="profile_disconnect_message">Your existing transactions will stay in Moa. New card payments will no longer sync until you connect again.</string>
+    <string name="profile_disconnect_action">Disconnect</string>
 </resources>

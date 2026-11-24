@@ -17,7 +17,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.moa.core.designsystem.theme.MoaTheme
 
-//Popup
 @Composable
 fun MoaMessageDialog(
     title: String,
@@ -26,6 +25,9 @@ fun MoaMessageDialog(
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
     dismissOnOutsideClick: Boolean = false,
+    dismissText: String? = null,
+    onDismissClick: () -> Unit = onDismissRequest,
+    isConfirmLoading: Boolean = false,
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -34,7 +36,15 @@ fun MoaMessageDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
-        MoaMessageDialogContent(title = title, message = message, confirmText = confirmText, onConfirm = onConfirm)
+        MoaMessageDialogContent(
+            title = title,
+            message = message,
+            confirmText = confirmText,
+            onConfirm = onConfirm,
+            dismissText = dismissText,
+            onDismissClick = onDismissClick,
+            isConfirmLoading = isConfirmLoading,
+        )
     }
 }
 
@@ -44,6 +54,9 @@ private fun MoaMessageDialogContent(
     message: String,
     confirmText: String,
     onConfirm: () -> Unit,
+    dismissText: String? = null,
+    onDismissClick: () -> Unit = {},
+    isConfirmLoading: Boolean = false,
 ) {
     val spacing = MoaTheme.spacing
     Surface(
@@ -71,7 +84,11 @@ private fun MoaMessageDialogContent(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(spacing.lg))
-            MoaPrimaryButton(text = confirmText, onClick = onConfirm)
+            MoaPrimaryButton(text = confirmText, onClick = onConfirm, isLoading = isConfirmLoading)
+            if (dismissText != null) {
+                Spacer(Modifier.height(spacing.sm))
+                MoaSecondaryButton(text = dismissText, onClick = onDismissClick, enabled = !isConfirmLoading)
+            }
         }
     }
 }
@@ -86,6 +103,22 @@ private fun MoaMessageDialogPreview() {
                 message = "Mock Bank is linked and your card transactions are now in Moa.",
                 confirmText = "Go to Home",
                 onConfirm = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF8E8E8E)
+@Composable
+private fun MoaMessageDialogTwoButtonsPreview() {
+    MoaTheme {
+        Column(Modifier.padding(vertical = 24.dp)) {
+            MoaMessageDialogContent(
+                title = "Disconnect Mock Bank?",
+                message = "Your existing transactions will stay in Moa. New card payments will no longer sync until you connect again.",
+                confirmText = "Disconnect",
+                onConfirm = {},
+                dismissText = "Cancel",
             )
         }
     }

@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 data class ProfileUiState(
     val user: UserProfile,
     val connectedBanks: List<BankAccount>,
+    val bankToDisconnect: BankAccount? = null,
 )
 
 class ProfileViewModel(
@@ -30,7 +31,7 @@ class ProfileViewModel(
     private val _uiState = MutableStateFlow(MockProfile)
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
-    /** Called each time Profile becomes visible: refresh the pocket / transaction counts. */
+//  Called each time Profile becomes visible: refresh the pocket / transaction counts.
     fun onScreenShown() {
         viewModelScope.launch {
             pocketRepository.getPockets().onSuccess { pockets ->
@@ -39,6 +40,24 @@ class ProfileViewModel(
             transactionRepository.getTransactions().onSuccess { transactions ->
                 _uiState.update { it.copy(user = it.user.copy(transactionCount = transactions.size)) }
             }
+        }
+    }
+
+    // Disconnect a bank
+
+    fun onDisconnectClick(bank: BankAccount) = _uiState.update { it.copy(bankToDisconnect = bank) }
+
+    fun onDisconnectDismiss() = _uiState.update { it.copy(bankToDisconnect = null) }
+
+    fun onDisconnectConfirm() {
+        val bank = _uiState.value.bankToDisconnect ?: return
+        // TODO: call the backend once moa-backend exposes a disconnect endpoint (e.g. DELETE /bank).
+        //  For now only the local list changes; existing transactions are untouched, as the dialog says.
+        _uiState.update { state ->
+            state.copy(
+                bankToDisconnect = null,
+                connectedBanks = state.connectedBanks.filterNot { it.id == bank.id },
+            )
         }
     }
 

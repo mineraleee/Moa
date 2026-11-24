@@ -26,6 +26,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.moa.R
 import com.example.moa.core.designsystem.component.MoaDashedButton
 import com.example.moa.core.designsystem.component.MoaIllustrations
+import com.example.moa.core.designsystem.component.MoaMessageDialog
+import com.example.moa.core.model.BankAccount
 import com.example.moa.core.designsystem.component.MoaSectionHeader
 import com.example.moa.core.designsystem.component.MoaSvgImage
 import com.example.moa.core.designsystem.theme.MoaTheme
@@ -45,11 +47,23 @@ fun ProfileScreen(
         uiState = uiState,
         onEditProfileClick = { /* TODO: edit profile */ },
         onConnectBankClick = onConnectBankClick,
+        onDisconnectBankClick = viewModel::onDisconnectClick,
         onLogoutClick = {
             viewModel.onLogoutClick()
             onLoggedOut()
         },
     )
+
+    uiState.bankToDisconnect?.let { bank ->
+        MoaMessageDialog(
+            title = stringResource(R.string.profile_disconnect_title, bank.bankName),
+            message = stringResource(R.string.profile_disconnect_message),
+            confirmText = stringResource(R.string.profile_disconnect_action),
+            onConfirm = viewModel::onDisconnectConfirm,
+            dismissText = stringResource(R.string.action_cancel),
+            onDismissRequest = viewModel::onDisconnectDismiss,
+        )
+    }
 }
 
 @Composable
@@ -59,6 +73,7 @@ fun ProfileContent(
     onConnectBankClick: () -> Unit,
     onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onDisconnectBankClick: (BankAccount) -> Unit = {},
 ) {
     val colors = MoaTheme.colors
     val spacing = MoaTheme.spacing
@@ -104,7 +119,10 @@ fun ProfileContent(
             MoaSectionHeader(title = stringResource(R.string.profile_connected_bank))
             Spacer(Modifier.height(spacing.sm))
             uiState.connectedBanks.forEach { account ->
-                BankAccountCard(account = account)
+                BankAccountCard(
+                    account = account,
+                    onDisconnectClick = { onDisconnectBankClick(account) },
+                )
                 Spacer(Modifier.height(spacing.md))
             }
             MoaDashedButton(
