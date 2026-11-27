@@ -7,6 +7,7 @@ import com.example.moa.core.data.repository.BankRepository
 import com.example.moa.core.data.repository.PocketRepository
 import com.example.moa.core.data.repository.TransactionRepository
 import com.example.moa.core.di.AppContainer
+import com.example.moa.core.model.BankAccount
 import com.example.moa.core.model.PaymentCard
 import com.example.moa.core.model.Pocket
 import com.example.moa.core.model.Transaction
@@ -49,6 +50,8 @@ data class HomeUiState(
     val pockets: List<Pocket> = emptyList(),
     /** All transactions, newest first (every month). */
     val transactions: List<Transaction> = emptyList(),
+    /** Connected accounts/cards (GET /bank/accounts) → "My Cards". */
+    val bankAccounts: List<BankAccount> = emptyList(),
     val selectedCardId: String? = null,
     val selectedDayIndex: Int = today.dayOfWeek.value - 1,
     /** Non-null → "Move to pocket" sheet is open for this transaction. */
@@ -81,18 +84,18 @@ data class HomeUiState(
             } == true
         }
 
-    /**
-     * The backend has no accounts endpoint yet, so cards are derived from the bank account
-     * of each transaction this month.
-     */
+    /** One card per connected account, with what was spent on it this month. */
     val cards: List<PaymentCard>
-        get() = thisMonthDebits.groupBy { it.accountId }.map { (accountId, txns) ->
-            PaymentCard(
-                id = accountId,
-                bankName = BANK_NAME,
-                cardLast4 = null,
-                spentThisMonth = txns.sumOf { it.amount },
-            )
+        get() {
+            val spentByAccount = thisMonthDebits.groupBy { it.accountId }.mapValues { (_, txns) -> txns.sumOf { it.amount } }
+            return bankAccounts.map { account ->
+                PaymentCard(
+                    id = account.id,
+                    bankName = account.bankNameEn,
+                    cardLast4 = account.last4.takeIf { it.isNotBlank() },
+                    spentThisMonth = spentByAccount[account.id] ?: 0,
+                )
+            }
         }
 
     // ---- This week (Mon–Sun) ----
@@ -117,8 +120,6 @@ data class HomeUiState(
     val recentTransactions: List<Transaction> get() = transactions.take(RECENT_COUNT)
 
     companion object {
-        // TODO: use the real bank name once the backend exposes the user's accounts.
-        const val BANK_NAME = "MOA Bank"
         const val RECENT_COUNT = 5
     }
 }
@@ -130,7 +131,7 @@ class HomeViewModel(
     private val transactionRepository: TransactionRepository = AppContainer.transactionRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState(userName = authRepository.displayName))
+    private val _uiState = MutableStateFlow(HomeUiState(userName = authRepository.currentUser?.name?.takeIf { it.isNotBlank() }))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
@@ -227,12 +228,13 @@ class HomeViewModel(
         }
     }
 
-//    Fetch pockets + transactions in parallel
+//    Fetch pockets + transactions + connected accounts in parallel
     private suspend fun loadData(onError: (state: HomeUiState, error: ApiError) -> HomeUiState) {
-        val (pocketsResult, transactionsResult) = coroutineScope {
+        val (pocketsResult, transactionsResult, accountsResult) = coroutineScope {
             val pockets = async { pocketRepository.getPockets() }
             val transactions = async { transactionRepository.getTransactions() }
-            pockets.await() to transactions.await()
+            val accounts = async { bankRepository.getAccounts() }
+            Triple(pockets.await(), transactions.await(), accounts.await())
         }
         val failure = pocketsResult.exceptionOrNull() ?: transactionsResult.exceptionOrNull()
         if (failure != null) {
@@ -240,14 +242,16 @@ class HomeViewModel(
             return
         }
         _uiState.update { state ->
-            val transactions = transactionsResult.getOrThrow()
-            val cardIds = transactions.map { it.accountId }.toSet()
+            // Accounts are only needed for "My Cards": if that call fails, keep the previous list.
+            val accounts = accountsResult.getOrNull() ?: state.bankAccounts
+            val cardIds = accounts.map { it.id }.toSet()
             state.copy(
                 today = LocalDate.now(SeoulZone),
                 pockets = pocketsResult.getOrThrow(),
-                transactions = transactions,
+                transactions = transactionsResult.getOrThrow(),
+                bankAccounts = accounts,
                 loadError = null,
-                selectedCardId = state.selectedCardId?.takeIf { it in cardIds } ?: transactions.firstOrNull()?.accountId,
+                selectedCardId = state.selectedCardId?.takeIf { it in cardIds } ?: accounts.firstOrNull()?.id,
             )
         }
     }

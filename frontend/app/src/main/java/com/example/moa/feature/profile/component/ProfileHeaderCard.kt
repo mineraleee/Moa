@@ -23,10 +23,10 @@ import com.example.moa.core.designsystem.component.StatItem
 import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.core.model.UserProfile
 
+/** Avatar, name, email and the counts from GET /me/profile (pockets · transactions · bank linked). */
 @Composable
 fun ProfileHeaderCard(
     user: UserProfile,
-    bankCount: Int,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -60,7 +60,7 @@ fun ProfileHeaderCard(
                 items = listOf(
                     StatItem(user.pocketCount.toString(), stringResource(R.string.profile_stat_pockets)),
                     StatItem(user.transactionCount.toString(), stringResource(R.string.profile_stat_transactions)),
-                    StatItem(bankCount.toString(), stringResource(R.string.profile_stat_banks)),
+                    StatItem(user.bankAccountCount.toString(), stringResource(R.string.profile_stat_banks)),
                 ),
             )
         }
