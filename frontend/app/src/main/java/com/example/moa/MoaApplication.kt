@@ -5,8 +5,14 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.svg.SvgDecoder
+import com.example.moa.core.di.AppContainer
 
 class MoaApplication : Application(), SingletonImageLoader.Factory {
+
+    override fun onCreate() {
+        super.onCreate()
+        AppContainer.init(this)
+    }
 
     /** Global Coil loader with SVG support for the design illustrations. */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
