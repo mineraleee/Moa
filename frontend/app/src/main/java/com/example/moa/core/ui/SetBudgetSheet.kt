@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -53,6 +56,7 @@ import com.example.moa.core.designsystem.component.MoaPrimaryButton
 import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.core.model.Pocket
 import com.example.moa.core.model.PocketCategory
+import com.example.moa.core.network.ApiError
 import com.example.moa.core.util.formatWon
 
 /**
@@ -72,6 +76,8 @@ fun SetBudgetSheet(
     isSaving: Boolean,
     onSave: (Long) -> Unit,
     onDismiss: () -> Unit,
+    /** Shown inside the sheet (the screen behind it is covered), e.g. when saving failed. */
+    error: ApiError? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -83,6 +89,7 @@ fun SetBudgetSheet(
             monthLabel = monthLabel,
             isSaving = isSaving,
             onSave = onSave,
+            error = error,
         )
     }
 }
@@ -95,6 +102,7 @@ internal fun SetBudgetSheetContent(
     isSaving: Boolean,
     onSave: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    error: ApiError? = null,
 ) {
     val colors = MoaTheme.colors
     val spacing = MoaTheme.spacing
@@ -110,8 +118,11 @@ internal fun SetBudgetSheetContent(
 
     Column(
         modifier = modifier
-            .padding(horizontal = spacing.screenHorizontal)
+            // Keep the Save button above the keyboard; scroll if the screen is short.
+            .imePadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.screenHorizontal)
             .padding(bottom = spacing.lg),
     ) {
         Text(
@@ -168,6 +179,7 @@ internal fun SetBudgetSheetContent(
         )
 
         Spacer(Modifier.height(spacing.lg))
+        ApiErrorText(error = error)
         MoaPrimaryButton(
             text = stringResource(R.string.set_budget_save),
             onClick = save,

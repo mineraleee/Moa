@@ -41,9 +41,9 @@ import com.example.moa.core.model.Pocket
 import com.example.moa.core.model.Transaction
 import com.example.moa.core.network.ApiError
 import com.example.moa.core.ui.ApiErrorText
+import com.example.moa.core.ui.SetBudgetSheet
 import com.example.moa.core.ui.TransactionListCard
 import com.example.moa.core.ui.message
-import com.example.moa.feature.home.component.EditBudgetDialog
 import com.example.moa.feature.home.component.MovePocketSheet
 import com.example.moa.feature.pockets.component.PocketsSectionHeader
 import com.example.moa.feature.pockets.detail.component.PocketBudgetCard
@@ -146,11 +146,13 @@ fun PocketDetailContent(
         )
     }
     if (uiState.isEditingBudget && pocket != null) {
-        EditBudgetDialog(
+        SetBudgetSheet(
             pocket = pocket,
+            monthLabel = uiState.monthYearLabel,
             isSaving = uiState.isSaving,
             onSave = actions.onBudgetSave,
             onDismiss = actions.onBudgetDismiss,
+            error = uiState.actionError,
         )
     }
 }

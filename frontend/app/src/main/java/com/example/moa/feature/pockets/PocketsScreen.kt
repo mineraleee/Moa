@@ -42,9 +42,11 @@ import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.core.model.Pocket
 import com.example.moa.core.network.ApiError
 import com.example.moa.core.ui.ApiErrorText
+import com.example.moa.core.ui.SetBudgetSheet
 import com.example.moa.core.ui.message
 import com.example.moa.feature.pockets.component.NewPocketCard
 import com.example.moa.feature.pockets.component.PocketOverviewCard
+import com.example.moa.feature.pockets.component.PocketPickerSheet
 import com.example.moa.feature.pockets.component.PocketsHeader
 import com.example.moa.feature.pockets.component.PocketsSectionHeader
 import com.example.moa.feature.pockets.component.PocketsSummaryCard
@@ -67,6 +69,11 @@ fun PocketsScreen(
             onRetry = viewModel::onRetry,
             onDismissActionError = viewModel::onDismissActionError,
             onPocketClick = onPocketClick,
+            onSetBudgetClick = viewModel::openPicker,
+            onPickerDismiss = viewModel::closePicker,
+            onPocketSelected = viewModel::onPocketSelected,
+            onBudgetSave = viewModel::saveBudget,
+            onBudgetDismiss = viewModel::closeEditor,
         ),
     )
 }
@@ -80,8 +87,12 @@ data class PocketsActions(
     val onPocketClick: (Pocket) -> Unit = {},
     /** TODO(Fase 2): month picker — visual only for now. */
     val onMonthClick: () -> Unit = {},
-    /** TODO(Fase 2): edit the TOTAL monthly budget (needs a backend contract). */
+    /** Opens the "Choose a pocket" picker; the chosen pocket's budget is then edited. */
     val onSetBudgetClick: () -> Unit = {},
+    val onPickerDismiss: () -> Unit = {},
+    val onPocketSelected: (Pocket) -> Unit = {},
+    val onBudgetSave: (Long) -> Unit = {},
+    val onBudgetDismiss: () -> Unit = {},
     /** TODO(Fase 2): open the Add Pocket screen. Shared by the summary button and the grid card. */
     val onAddPocketClick: () -> Unit = {},
 )
@@ -119,6 +130,24 @@ fun PocketsContent(
                 PocketsBody(uiState = uiState, actions = actions)
             }
         }
+    }
+
+    if (uiState.isPickerOpen) {
+        PocketPickerSheet(
+            pockets = uiState.pockets,
+            onPocketSelected = actions.onPocketSelected,
+            onDismiss = actions.onPickerDismiss,
+        )
+    }
+    uiState.editingPocket?.let { pocket ->
+        SetBudgetSheet(
+            pocket = pocket,
+            monthLabel = uiState.monthYearLabel,
+            isSaving = uiState.isSavingBudget,
+            onSave = actions.onBudgetSave,
+            onDismiss = actions.onBudgetDismiss,
+            error = uiState.saveBudgetError,
+        )
     }
 }
 
@@ -284,6 +313,42 @@ private fun PocketsContentWithNoBudgetPreview() {
                 isLoading = false,
                 userName = "CAUde",
                 pockets = PocketsMockData.pockets + PocketsMockData.noBudgetPocket,
+            ),
+            actions = PocketsActions(),
+        )
+    }
+}
+
+/** Set Budget tapped → the "Choose a pocket" sheet is open (a sheet may not render in a static preview). */
+@Preview(showBackground = true, widthDp = 402, heightDp = 1100)
+@Composable
+private fun PocketsContentPickerOpenPreview() {
+    MoaTheme {
+        PocketsContent(
+            uiState = PocketsUiState(
+                today = previewToday,
+                isLoading = false,
+                userName = "CAUde",
+                pockets = PocketsMockData.pockets + PocketsMockData.noBudgetPocket,
+                isPickerOpen = true,
+            ),
+            actions = PocketsActions(),
+        )
+    }
+}
+
+/** A pocket was chosen → the Set budget sheet is open for Food. */
+@Preview(showBackground = true, widthDp = 402, heightDp = 1100)
+@Composable
+private fun PocketsContentEditingPreview() {
+    MoaTheme {
+        PocketsContent(
+            uiState = PocketsUiState(
+                today = previewToday,
+                isLoading = false,
+                userName = "CAUde",
+                pockets = PocketsMockData.pockets,
+                editingPocket = PocketsMockData.pockets.first(),
             ),
             actions = PocketsActions(),
         )

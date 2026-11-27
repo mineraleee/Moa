@@ -22,6 +22,11 @@
     <string name="pockets_budget_not_set">No budget set</string>
     <string name="cd_pockets_month_picker">Select month</string>
 
+    <!-- Pocket picker sheet -->
+    <string name="pockets_picker_title">Choose a pocket</string>
+    <string name="pockets_picker_subtitle">Pick the pocket you want to set a budget for.</string>
+    <string name="pockets_picker_empty">Create a pocket first</string>
+
     <!-- Set budget sheet -->
     <string name="set_budget_title">Set budget</string>
     <string name="set_budget_subtitle">%1$s · %2$s</string>

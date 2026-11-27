@@ -53,8 +53,6 @@ data class HomeUiState(
     val selectedDayIndex: Int = today.dayOfWeek.value - 1,
     /** Non-null → "Move to pocket" sheet is open for this transaction. */
     val movingTransaction: Transaction? = null,
-    /** Non-null → budget dialog is open for this pocket. */
-    val editingPocket: Pocket? = null,
     val isSaving: Boolean = false,
 ) {
     val hasData: Boolean get() = pockets.isNotEmpty() || transactions.isNotEmpty()
@@ -197,30 +195,6 @@ class HomeViewModel(
                     _uiState.update { it.copy(movingTransaction = null) }
                     // Pocket totals change on the server → reload everything.
                     loadData { state, error -> state.copy(actionError = error) }
-                }
-                .onFailure { e -> _uiState.update { it.copy(actionError = e.apiError) } }
-            _uiState.update { it.copy(isSaving = false) }
-        }
-    }
-
-    // Set a pocket's monthly budget
-
-    fun onPocketClick(pocket: Pocket) = _uiState.update { it.copy(editingPocket = pocket, actionError = null) }
-
-    fun onBudgetDismiss() = _uiState.update { if (it.isSaving) it else it.copy(editingPocket = null) }
-
-    fun onBudgetSave(budget: Long) {
-        val pocket = _uiState.value.editingPocket ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true) }
-            pocketRepository.updatePocket(pocket.id, budget = budget)
-                .onSuccess { updated ->
-                    _uiState.update { state ->
-                        state.copy(
-                            editingPocket = null,
-                            pockets = state.pockets.map { if (it.id == updated.id) updated else it },
-                        )
-                    }
                 }
                 .onFailure { e -> _uiState.update { it.copy(actionError = e.apiError) } }
             _uiState.update { it.copy(isSaving = false) }

@@ -30,6 +30,12 @@ data class PocketsUiState(
     val actionError: ApiError? = null,
     val userName: String? = null,
     val pockets: List<Pocket> = emptyList(),
+    /** True → the "Choose a pocket" picker sheet is open. */
+    val isPickerOpen: Boolean = false,
+    /** Non-null → the Set budget sheet is open for this pocket. */
+    val editingPocket: Pocket? = null,
+    val isSavingBudget: Boolean = false,
+    val saveBudgetError: ApiError? = null,
 ) {
     val hasData: Boolean get() = pockets.isNotEmpty()
 
@@ -88,6 +94,42 @@ class PocketsViewModel(
     }
 
     fun onDismissActionError() = _uiState.update { it.copy(actionError = null) }
+
+    // ---- Set budget: pick a pocket → edit its budget ----
+
+    fun openPicker() = _uiState.update { it.copy(isPickerOpen = true, actionError = null) }
+
+    fun closePicker() = _uiState.update { it.copy(isPickerOpen = false) }
+
+    fun onPocketSelected(pocket: Pocket) =
+        _uiState.update { it.copy(isPickerOpen = false, editingPocket = pocket, saveBudgetError = null) }
+
+    fun closeEditor() = _uiState.update {
+        if (it.isSavingBudget) it else it.copy(editingPocket = null, saveBudgetError = null)
+    }
+
+    fun saveBudget(newBudget: Long) {
+        val pocket = _uiState.value.editingPocket ?: return
+        if (_uiState.value.isSavingBudget) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingBudget = true, saveBudgetError = null) }
+            pocketRepository.updatePocket(pocket.id, budget = newBudget)
+                .onSuccess { updated ->
+                    _uiState.update { state ->
+                        state.copy(
+                            isSavingBudget = false,
+                            editingPocket = null,
+                            // Show the new budget right away, then reload for the server's numbers.
+                            pockets = state.pockets.map { if (it.id == updated.id) updated else it },
+                        )
+                    }
+                    loadPockets(asLoadError = false)
+                }
+                .onFailure { e ->
+                    _uiState.update { it.copy(isSavingBudget = false, saveBudgetError = e.apiError) }
+                }
+        }
+    }
 
     private suspend fun loadPockets(asLoadError: Boolean) {
         pocketRepository.getPockets()

@@ -63,6 +63,7 @@ fun MoaNavHost(
         homeScreen(
             onAddCardClick = { navController.navigateToConnectBank() },
             onSeeAllPocketsClick = { navController.navigateToBottomNavTab(BottomNavTab.POCKETS) },
+            onPocketClick = { pocketId -> navController.navigateToPocketDetail(pocketId) },
         )
         pocketsScreen(onPocketClick = { navController.navigateToPocketDetail(it.id) })
         pocketDetailScreen(onBackClick = { navController.popBackStack() })
