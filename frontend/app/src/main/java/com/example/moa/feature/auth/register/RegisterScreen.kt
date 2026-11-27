@@ -96,6 +96,7 @@ fun RegisterContent(
             label = stringResource(R.string.field_name),
             placeholder = stringResource(R.string.field_name_placeholder),
             leadingIcon = R.drawable.ic_person,
+            isError = uiState.isNameError,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Next,
@@ -108,7 +109,13 @@ fun RegisterContent(
             label = stringResource(R.string.field_email),
             placeholder = stringResource(R.string.field_email_placeholder),
             leadingIcon = R.drawable.ic_mail,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            isError = uiState.isEmailError,
+            supportingText = if (uiState.isEmailError) stringResource(R.string.register_email_invalid) else null,
+            keyboardOptions = KeyboardOptions(
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next,
+            ),
         )
         Spacer(Modifier.height(spacing.md))
         MoaPasswordField(

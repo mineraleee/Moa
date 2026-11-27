@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination
@@ -20,12 +22,25 @@ import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.navigation.MoaNavHost
 import com.example.moa.navigation.BottomNavTab
 import com.example.moa.navigation.navigateToBottomNavTab
+import com.example.moa.navigation.navigateToLoginAfterSessionExpired
+import com.example.moa.core.di.AppContainer
+import com.example.moa.feature.home.navigation.HomeRoute
+import com.example.moa.feature.onboarding.navigation.OnboardingRoute
 
 @Composable
 fun MoaApp(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val currentTab = BottomNavTab.entries.firstOrNull { currentDestination.isInTab(it) }
+
+    // Logged in from a previous run → open Home directly (decided once, at start).
+    val sessionStore = AppContainer.sessionStore
+    val startDestination: Any = remember { if (sessionStore.isLoggedIn) HomeRoute else OnboardingRoute }
+
+    // Refresh token rejected (TokenAuthenticator) → back to Login.
+    LaunchedEffect(sessionStore) {
+        sessionStore.expired.collect { navController.navigateToLoginAfterSessionExpired() }
+    }
 
     Scaffold(
         // Matches the main tabs' blush background (visible behind the bar's rounded corners).
@@ -49,6 +64,7 @@ fun MoaApp(navController: NavHostController = rememberNavController()) {
     ) { innerPadding ->
         MoaNavHost(
             navController = navController,
+            startDestination = startDestination,
             modifier = Modifier
                 .padding(innerPadding)
                 // Mark the bottom-bar space as already used, so screens using imePadding()
