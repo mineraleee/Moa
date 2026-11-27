@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +46,7 @@ import com.example.moa.core.model.PocketCategory
 import com.example.moa.core.model.Transaction
 import com.example.moa.core.network.ApiError
 import com.example.moa.core.ui.ApiErrorText
+import com.example.moa.core.ui.rememberScrollStateFromTop
 import com.example.moa.core.ui.PocketCard
 import com.example.moa.core.ui.TransactionListCard
 import com.example.moa.core.ui.message
@@ -178,7 +178,7 @@ private fun HomeBody(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollStateFromTop()),
     ) {
         // Header + cards, with a large soft circle behind the top-right corner.
         Box(
