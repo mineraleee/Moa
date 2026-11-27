@@ -22,6 +22,16 @@
     <string name="pockets_budget_not_set">No budget set</string>
     <string name="cd_pockets_month_picker">Select month</string>
 
+    <!-- Add pocket sheet -->
+    <string name="add_pocket_title">Create New Pocket</string>
+    <string name="add_pocket_subtitle">Name your pocket and set a monthly budget</string>
+    <string name="add_pocket_name_label">Pocket name</string>
+    <string name="add_pocket_name_placeholder">e.g. Groceries, Date Night</string>
+    <string name="add_pocket_budget_label">Monthly budget (₩)</string>
+    <string name="add_pocket_budget_placeholder">0</string>
+    <string name="add_pocket_budget_hint">Optional. Leave empty to set it later.</string>
+    <string name="add_pocket_create">Create Pocket</string>
+
     <!-- Pocket picker sheet -->
     <string name="pockets_picker_title">Choose a pocket</string>
     <string name="pockets_picker_subtitle">Pick the pocket you want to set a budget for.</string>

@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.moa.core.designsystem.component.MoaNavigationBar
 import com.example.moa.core.designsystem.component.MoaNavigationBarItem
 import com.example.moa.core.designsystem.theme.MoaTheme
+import com.example.moa.feature.pockets.detail.navigation.PocketDetailRoute
 import com.example.moa.navigation.MoaNavHost
 import com.example.moa.navigation.BottomNavTab
 import com.example.moa.navigation.navigateToBottomNavTab
@@ -59,5 +60,10 @@ fun MoaApp(navController: NavHostController = rememberNavController()) {
     }
 }
 
-private fun NavDestination?.isInTab(tab: BottomNavTab): Boolean =
-    this?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
+private fun NavDestination?.isInTab(tab: BottomNavTab): Boolean {
+    if (this?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true) return true
+    // Pocket Detail is a top-level destination but belongs to the Pockets tab:
+    // keep the bottom bar visible and the Pockets tab highlighted.
+    return tab == BottomNavTab.POCKETS &&
+        this?.hierarchy?.any { it.hasRoute(PocketDetailRoute::class) } == true
+}

@@ -44,6 +44,7 @@ import com.example.moa.core.network.ApiError
 import com.example.moa.core.ui.ApiErrorText
 import com.example.moa.core.ui.SetBudgetSheet
 import com.example.moa.core.ui.message
+import com.example.moa.feature.pockets.component.AddPocketSheet
 import com.example.moa.feature.pockets.component.NewPocketCard
 import com.example.moa.feature.pockets.component.PocketOverviewCard
 import com.example.moa.feature.pockets.component.PocketPickerSheet
@@ -74,6 +75,9 @@ fun PocketsScreen(
             onPocketSelected = viewModel::onPocketSelected,
             onBudgetSave = viewModel::saveBudget,
             onBudgetDismiss = viewModel::closeEditor,
+            onAddPocketClick = viewModel::openAddPocket,
+            onAddPocketDismiss = viewModel::closeAddPocket,
+            onCreatePocket = viewModel::createPocket,
         ),
     )
 }
@@ -93,8 +97,10 @@ data class PocketsActions(
     val onPocketSelected: (Pocket) -> Unit = {},
     val onBudgetSave: (Long) -> Unit = {},
     val onBudgetDismiss: () -> Unit = {},
-    /** TODO(Fase 2): open the Add Pocket screen. Shared by the summary button and the grid card. */
+    /** Opens the "Create New Pocket" sheet. Shared by the summary button and the grid card. */
     val onAddPocketClick: () -> Unit = {},
+    val onAddPocketDismiss: () -> Unit = {},
+    val onCreatePocket: (name: String, budget: Long) -> Unit = { _, _ -> },
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,6 +143,14 @@ fun PocketsContent(
             pockets = uiState.pockets,
             onPocketSelected = actions.onPocketSelected,
             onDismiss = actions.onPickerDismiss,
+        )
+    }
+    if (uiState.isAddPocketOpen) {
+        AddPocketSheet(
+            isCreating = uiState.isCreatingPocket,
+            error = uiState.createPocketError,
+            onCreate = actions.onCreatePocket,
+            onDismiss = actions.onAddPocketDismiss,
         )
     }
     uiState.editingPocket?.let { pocket ->
@@ -331,6 +345,24 @@ private fun PocketsContentPickerOpenPreview() {
                 userName = "CAUde",
                 pockets = PocketsMockData.pockets + PocketsMockData.noBudgetPocket,
                 isPickerOpen = true,
+            ),
+            actions = PocketsActions(),
+        )
+    }
+}
+
+/** "+ Add Pocket" / "+ New Pocket" tapped → the Create New Pocket sheet is open, form empty. */
+@Preview(showBackground = true, widthDp = 402, heightDp = 1100)
+@Composable
+private fun PocketsContentAddPocketOpenPreview() {
+    MoaTheme {
+        PocketsContent(
+            uiState = PocketsUiState(
+                today = previewToday,
+                isLoading = false,
+                userName = "CAUde",
+                pockets = PocketsMockData.pockets,
+                isAddPocketOpen = true,
             ),
             actions = PocketsActions(),
         )

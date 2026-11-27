@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.moa.core.data.repository.PocketRepository
 import com.example.moa.core.di.AppContainer
 import com.example.moa.core.model.Pocket
+import com.example.moa.core.model.PocketCategory
 import com.example.moa.core.network.ApiError
 import com.example.moa.core.network.apiError
 import com.example.moa.core.util.SeoulZone
@@ -36,6 +37,10 @@ data class PocketsUiState(
     val editingPocket: Pocket? = null,
     val isSavingBudget: Boolean = false,
     val saveBudgetError: ApiError? = null,
+    /** True → the "Create New Pocket" sheet is open. */
+    val isAddPocketOpen: Boolean = false,
+    val isCreatingPocket: Boolean = false,
+    val createPocketError: ApiError? = null,
 ) {
     val hasData: Boolean get() = pockets.isNotEmpty()
 
@@ -94,6 +99,35 @@ class PocketsViewModel(
     }
 
     fun onDismissActionError() = _uiState.update { it.copy(actionError = null) }
+
+    // ---- Add pocket ----
+
+    fun openAddPocket() = _uiState.update { it.copy(isAddPocketOpen = true, createPocketError = null) }
+
+    fun closeAddPocket() = _uiState.update {
+        if (it.isCreatingPocket) it else it.copy(isAddPocketOpen = false, createPocketError = null)
+    }
+
+    fun createPocket(name: String, budget: Long) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || _uiState.value.isCreatingPocket) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreatingPocket = true, createPocketError = null) }
+            // The backend needs a category but the UI hides it: custom pockets are "others".
+            // Backup for the UI's digits-only field: never send a negative budget.
+            pocketRepository.createPocket(trimmed, budget.coerceAtLeast(0), PocketCategory.OTHERS)
+                .onSuccess { created ->
+                    _uiState.update {
+                        // Show the new pocket right away, then reload for the server's numbers.
+                        it.copy(isCreatingPocket = false, isAddPocketOpen = false, pockets = it.pockets + created)
+                    }
+                    loadPockets(asLoadError = false)
+                }
+                .onFailure { e ->
+                    _uiState.update { it.copy(isCreatingPocket = false, createPocketError = e.apiError) }
+                }
+        }
+    }
 
     // ---- Set budget: pick a pocket → edit its budget ----
 
