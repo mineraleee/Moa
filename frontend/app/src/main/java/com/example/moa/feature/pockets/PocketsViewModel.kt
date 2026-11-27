@@ -1,0 +1,104 @@
+package com.example.moa.feature.pockets
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.moa.core.data.repository.PocketRepository
+import com.example.moa.core.di.AppContainer
+import com.example.moa.core.model.Pocket
+import com.example.moa.core.network.ApiError
+import com.example.moa.core.network.apiError
+import com.example.moa.core.util.SeoulZone
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+data class PocketsUiState(
+    val today: LocalDate = LocalDate.now(SeoulZone),
+    /** First load in progress (nothing to show yet). */
+    val isLoading: Boolean = true,
+    /** Pull-to-refresh in progress. */
+    val isRefreshing: Boolean = false,
+    /** First load failed → full-screen error with "Try again". */
+    val loadError: ApiError? = null,
+    /** A refresh failed → inline message, data stays visible. */
+    val actionError: ApiError? = null,
+    val userName: String? = null,
+    val pockets: List<Pocket> = emptyList(),
+) {
+    val hasData: Boolean get() = pockets.isNotEmpty()
+
+    val userInitial: String get() = userName?.trim()?.firstOrNull()?.uppercase() ?: "M"
+
+    /** "November 2026" */
+    val monthYearLabel: String get() = today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US))
+
+    /** "Nov" */
+    val monthShortLabel: String get() = today.format(DateTimeFormatter.ofPattern("MMM", Locale.US))
+
+    // ---- Summary over all pockets ----
+    val totalBudget: Long get() = pockets.sumOf { it.budget }
+    val totalSpent: Long get() = pockets.sumOf { it.spent }
+    val hasBudget: Boolean get() = totalBudget > 0
+    val remaining: Long get() = (totalBudget - totalSpent).coerceAtLeast(0)
+    val overBy: Long get() = (totalSpent - totalBudget).coerceAtLeast(0)
+    val progress: Float get() = if (totalBudget <= 0) 0f else totalSpent.toFloat() / totalBudget
+    val percentUsed: Int get() = (progress * 100).toInt()
+}
+
+class PocketsViewModel(
+    private val pocketRepository: PocketRepository = AppContainer.pocketRepository,
+    userName: String? = AppContainer.authRepository.displayName,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(PocketsUiState(userName = userName))
+    val uiState: StateFlow<PocketsUiState> = _uiState.asStateFlow()
+
+    private var loadJob: Job? = null
+
+    /** Runs each time the tab becomes visible → fresh data. */
+    fun onScreenShown() {
+        if (loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
+            val firstLoad = !_uiState.value.hasData
+            if (firstLoad) _uiState.update { it.copy(isLoading = true, loadError = null) }
+            loadPockets(asLoadError = firstLoad)
+            _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    fun onRetry() {
+        loadJob?.cancel()
+        _uiState.update { it.copy(loadError = null) }
+        onScreenShown()
+    }
+
+    fun onRefresh() {
+        if (_uiState.value.isRefreshing) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true, actionError = null) }
+            loadPockets(asLoadError = false)
+            _uiState.update { it.copy(isRefreshing = false) }
+        }
+    }
+
+    fun onDismissActionError() = _uiState.update { it.copy(actionError = null) }
+
+    private suspend fun loadPockets(asLoadError: Boolean) {
+        pocketRepository.getPockets()
+            .onSuccess { pockets ->
+                _uiState.update {
+                    it.copy(today = LocalDate.now(SeoulZone), pockets = pockets, loadError = null)
+                }
+            }
+            .onFailure { e ->
+                val error = e.apiError
+                _uiState.update { if (asLoadError) it.copy(loadError = error) else it.copy(actionError = error) }
+            }
+    }
+}

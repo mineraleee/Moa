@@ -1,18 +1,19 @@
 package com.example.moa.feature.pockets.navigation
 
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.example.moa.R
-import com.example.moa.core.designsystem.component.MoaComingSoon
+import com.example.moa.core.model.Pocket
+import com.example.moa.feature.pockets.PocketsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
 data object PocketsRoute
 
-// TODO: replace the placeholder once the design for this tab is ready.
-fun NavGraphBuilder.pocketsScreen() {
+fun NavGraphBuilder.pocketsScreen(
+    // TODO(Pocket Detail): wire to the detail route once that screen exists.
+    onPocketClick: (Pocket) -> Unit = {},
+) {
     composable<PocketsRoute> {
-        MoaComingSoon(title = stringResource(R.string.nav_pockets))
+        PocketsScreen(onPocketClick = onPocketClick)
     }
 }
