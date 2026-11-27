@@ -21,4 +21,27 @@
     <string name="pockets_percent">%1$d%%</string>
     <string name="pockets_budget_not_set">No budget set</string>
     <string name="cd_pockets_month_picker">Select month</string>
+
+    <!-- Set budget sheet -->
+    <string name="set_budget_title">Set budget</string>
+    <string name="set_budget_subtitle">%1$s · %2$s</string>
+    <string name="set_budget_label">Monthly budget</string>
+    <string name="set_budget_spent_so_far">Spent so far:</string>
+    <string name="set_budget_remaining">Remaining: %1$s</string>
+    <string name="set_budget_over_by">Over by: %1$s</string>
+    <string name="set_budget_notify_title">Notify me</string>
+    <string name="set_budget_at_80">At 80%%</string>
+    <string name="set_budget_at_100">At 100%%</string>
+    <string name="set_budget_warning">Warning</string>
+    <string name="set_budget_critical">Critical</string>
+    <string name="set_budget_almost_full">Almost full (%1$s)</string>
+    <string name="set_budget_over_limit">Over limit alert</string>
+    <string name="set_budget_save">Save budget</string>
+
+    <!-- Pocket detail -->
+    <string name="pockets_spent_label">Spent</string>
+    <string name="pockets_edit_budget">Edit Budget</string>
+    <string name="pockets_transactions">Transactions</string>
+    <string name="pockets_transactions_empty_title">No transactions yet</string>
+    <string name="pockets_transactions_empty_body">Transactions in this pocket will appear here</string>
 </resources>

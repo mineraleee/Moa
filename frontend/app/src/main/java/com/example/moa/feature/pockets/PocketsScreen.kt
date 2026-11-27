@@ -46,6 +46,7 @@ import com.example.moa.core.ui.message
 import com.example.moa.feature.pockets.component.NewPocketCard
 import com.example.moa.feature.pockets.component.PocketOverviewCard
 import com.example.moa.feature.pockets.component.PocketsHeader
+import com.example.moa.feature.pockets.component.PocketsSectionHeader
 import com.example.moa.feature.pockets.component.PocketsSummaryCard
 import java.time.LocalDate
 
@@ -163,7 +164,7 @@ private fun PocketsBody(
         )
 
         Spacer(Modifier.height(spacing.xl))
-        YourPocketsHeader(count = uiState.pockets.size)
+        PocketsSectionHeader(title = stringResource(R.string.pockets_your_pockets), count = uiState.pockets.size)
         Spacer(Modifier.height(spacing.sm))
         if (uiState.pockets.isEmpty()) {
             Text(
@@ -179,29 +180,6 @@ private fun PocketsBody(
             onNewPocketClick = actions.onAddPocketClick,
         )
         Spacer(Modifier.height(spacing.xl))
-    }
-}
-
-/** "Your Pockets" + a count badge. (`MoaSectionHeader` has no badge slot, so this is local.) */
-@Composable
-private fun YourPocketsHeader(count: Int) {
-    val colors = MoaTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(R.string.pockets_your_pockets),
-            style = MoaTheme.typography.titleLarge,
-            color = colors.textPrimary,
-        )
-        Spacer(Modifier.width(MoaTheme.spacing.xs))
-        Text(
-            text = count.toString(),
-            style = MoaTheme.typography.labelSmall,
-            color = colors.textPrimary,
-            modifier = Modifier
-                .clip(MoaTheme.shapes.pill)
-                .background(colors.tintSky)
-                .padding(horizontal = MoaTheme.spacing.sm, vertical = 2.dp),
-        )
     }
 }
 

@@ -78,11 +78,7 @@ fun PocketOverviewCard(
                     )
                     if (pocket.hasBudget) {
                         StatusBadge(
-                            text = when {
-                                progress >= 1f -> stringResource(R.string.pockets_status_over)
-                                progress >= 0.8f -> stringResource(R.string.pockets_status_percent, percent)
-                                else -> stringResource(R.string.pockets_status_safe)
-                            },
+                            text = pocketStatusLabel(progress),
                             color = statusColor,
                             modifier = Modifier.padding(start = spacing.xs),
                         )
@@ -133,8 +129,16 @@ fun PocketOverviewCard(
     }
 }
 
+/** "Safe" below 80%, the percent from 80%, "Over" from 100%. */
 @Composable
-private fun StatusBadge(text: String, color: Color, modifier: Modifier = Modifier) {
+internal fun pocketStatusLabel(progress: Float): String = when {
+    progress >= 1f -> stringResource(R.string.pockets_status_over)
+    progress >= 0.8f -> stringResource(R.string.pockets_status_percent, (progress * 100).toInt())
+    else -> stringResource(R.string.pockets_status_safe)
+}
+
+@Composable
+internal fun StatusBadge(text: String, color: Color, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MoaTheme.typography.caption,
