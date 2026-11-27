@@ -1,9 +1,11 @@
 package com.example.moa.core.util
 
+import com.example.moa.core.model.Currency
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
+import kotlin.math.abs
 
 private val Symbols = DecimalFormatSymbols(Locale.US)
 
@@ -26,4 +28,14 @@ fun Double.formatRate(): String {
         else -> 6
     }
     return DecimalFormat("0." + "#".repeat(decimals), Symbols).format(this)
+}
+
+/**
+ * Amount in [currency] with its symbol: 11492250.0 IDR → "Rp11,492,250", 12.5 USD → "$12.50".
+ * Large amounts (≥ 1,000) drop the decimals; unknown symbols (= the ISO code) get a space: "BRL 1,234".
+ */
+fun Double.formatMoney(currency: Currency): String {
+    val decimals = if (abs(this) >= 1_000) 0 else currency.decimals
+    val separator = if (currency.symbol == currency.code) " " else ""
+    return currency.symbol + separator + formatGrouped(decimals)
 }

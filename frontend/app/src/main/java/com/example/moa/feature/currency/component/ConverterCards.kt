@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -102,11 +103,15 @@ fun CurrencyConverter(
                     options = optionsFor(receiveCurrency),
                     onSelect = onForeignCurrencyChange,
                 )
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(MoaTheme.spacing.sm))
+                // Long names ("Indonesian Rupiah") wrap instead of squeezing the currency chip.
                 Text(
-                    text = receiveCurrency.country,
+                    text = receiveCurrency.name,
                     style = MoaTheme.typography.bodyMedium,
                     color = MoaTheme.colors.textSecondary,
+                    textAlign = TextAlign.End,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -192,7 +197,7 @@ private fun AmountField(
     )
 }
 
-private const val KRW_CODE = "KRW"
+private val KRW_CODE = Currency.KRW.code
 
 /**
  * Pill with the currency symbol + code.
@@ -234,13 +239,14 @@ private fun CurrencyPicker(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             containerColor = colors.surface,
+            modifier = Modifier.heightIn(max = 360.dp),
         ) {
             options.forEach { currency ->
                 DropdownMenuItem(
                     leadingIcon = { CurrencySymbol(currency) },
                     text = {
                         Text(
-                            text = "${currency.code} · ${currency.country}",
+                            text = "${currency.code} · ${currency.name}",
                             style = MoaTheme.typography.bodyMedium,
                             color = colors.textPrimary,
                         )
