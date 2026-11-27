@@ -1,7 +1,6 @@
 package com.example.moa.core.network
 
 import com.example.moa.core.network.model.ErrorResponse
-import com.google.firebase.FirebaseNetworkException
 import retrofit2.HttpException
 import java.io.IOException
 import java.net.ConnectException
@@ -16,10 +15,13 @@ sealed interface ApiError {
     /** Server reached but answered too slowly (usually the bank mock waking up). */
     data object Timeout : ApiError
 
-    /** 401 — no / invalid Firebase login. */
-    data object Unauthorized : ApiError
+    /**
+     * 401. On login: wrong email/password (backend [message]).
+     * Elsewhere: the session could not be refreshed → the user must log in again.
+     */
+    data class Unauthorized(val message: String?) : ApiError
 
-    /** 4xx/5xx with the backend's `{"error": "..."}` message. */
+    /** Other 4xx/5xx with the backend's `{"error": "..."}` message. */
     data class Server(val code: Int, val message: String?) : ApiError
 
     data class Unknown(val cause: Throwable) : ApiError
@@ -31,17 +33,17 @@ class ApiException(val error: ApiError) : Exception(error.toString())
 fun Throwable.toApiError(): ApiError = when (this) {
     is ApiException -> error
     is HttpException -> when (code()) {
-        401 -> ApiError.Unauthorized
+        401 -> ApiError.Unauthorized(errorMessage())
         else -> ApiError.Server(code(), errorMessage())
     }
     is SocketTimeoutException -> ApiError.Timeout
-    is ConnectException, is UnknownHostException, is FirebaseNetworkException -> ApiError.Unreachable
+    is ConnectException, is UnknownHostException -> ApiError.Unreachable
     is IOException -> ApiError.Unreachable
     else -> ApiError.Unknown(this)
 }
 
 private fun HttpException.errorMessage(): String? = runCatching {
-    response()?.errorBody()?.string()?.let { body ->
+    response()?.errorBody()?.string()?.takeIf { it.isNotBlank() }?.let { body ->
         NetworkModule.json.decodeFromString(ErrorResponse.serializer(), body).error
     }
 }.getOrNull()
