@@ -202,29 +202,7 @@ class HomeViewModel(
         }
     }
 
-    // Set a pocket's monthly budget
-
-    fun onPocketClick(pocket: Pocket) = _uiState.update { it.copy(editingPocket = pocket, actionError = null) }
-
-    fun onBudgetDismiss() = _uiState.update { if (it.isSaving) it else it.copy(editingPocket = null) }
-
-    fun onBudgetSave(budget: Long) {
-        val pocket = _uiState.value.editingPocket ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true) }
-            pocketRepository.updatePocket(pocket.id, budget = budget)
-                .onSuccess { updated ->
-                    _uiState.update { state ->
-                        state.copy(
-                            editingPocket = null,
-                            pockets = state.pockets.map { if (it.id == updated.id) updated else it },
-                        )
-                    }
-                }
-                .onFailure { e -> _uiState.update { it.copy(actionError = e.apiError) } }
-            _uiState.update { it.copy(isSaving = false) }
-        }
-    }
+    // Setting a pocket's budget moved to Pocket Detail (tapping a pocket on Home navigates there).
 
 //    Fetch pockets + transactions + connected accounts in parallel
     private suspend fun loadData(onError: (state: HomeUiState, error: ApiError) -> HomeUiState) {

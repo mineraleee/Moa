@@ -64,7 +64,7 @@ data class PocketsUiState(
 
 class PocketsViewModel(
     private val pocketRepository: PocketRepository = AppContainer.pocketRepository,
-    userName: String? = AppContainer.authRepository.displayName,
+    userName: String? = AppContainer.authRepository.currentUser?.name?.takeIf { it.isNotBlank() },
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PocketsUiState(userName = userName))
