@@ -197,4 +197,15 @@
     <string name="home_add_bank_title">Connect a bank</string>
     <string name="home_add_bank_subtitle">Add another card or account</string>
     <string name="home_add_bank_subtitle_first">Link a card to see your spending here</string>
+
+    <!-- All transactions -->
+    <string name="transactions_title">All Transactions</string>
+    <string name="transactions_subtitle">Tap a payment to move it to another pocket</string>
+    <string name="transactions_filter_all">All</string>
+    <string name="transactions_today">Today</string>
+    <string name="transactions_yesterday">Yesterday</string>
+    <string name="transactions_unknown_date">Unknown date</string>
+    <string name="transactions_empty_title">No transactions yet</string>
+    <string name="transactions_empty_body">Connect your bank, then pull down to refresh.</string>
+    <string name="transactions_empty_filtered">No payments in this pocket yet.</string>
 </resources>

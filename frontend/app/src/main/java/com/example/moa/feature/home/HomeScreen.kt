@@ -63,6 +63,7 @@ fun HomeScreen(
     onAddCardClick: () -> Unit,
     onSeeAllPocketsClick: () -> Unit,
     onPocketClick: (pocketId: String) -> Unit,
+    onSeeAllTransactionsClick: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -81,7 +82,7 @@ fun HomeScreen(
             onSeeAllPocketsClick = onSeeAllPocketsClick,
             onPocketClick = onPocketClick,
             onDaySelected = viewModel::onDaySelected,
-            onSeeAllTransactionsClick = { /* TODO: transaction list */ },
+            onSeeAllTransactionsClick = onSeeAllTransactionsClick,
             onTransactionClick = viewModel::onTransactionClick,
             onDismissActionError = viewModel::onDismissActionError,
             onMoveToPocket = viewModel::onMoveToPocket,
