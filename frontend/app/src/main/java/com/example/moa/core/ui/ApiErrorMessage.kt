@@ -15,7 +15,7 @@ import com.example.moa.core.network.ApiError
 fun ApiError.message(): String = when (this) {
     ApiError.Unreachable -> stringResource(R.string.error_unreachable)
     ApiError.Timeout -> stringResource(R.string.error_timeout)
-    ApiError.Unauthorized -> stringResource(R.string.error_unauthorized)
+    is ApiError.Unauthorized -> message ?: stringResource(R.string.error_unauthorized)
     is ApiError.Server -> message ?: stringResource(R.string.error_generic)
     is ApiError.Unknown -> cause.message ?: stringResource(R.string.error_generic)
 }

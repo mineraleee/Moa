@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,10 +24,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.moa.R
-import com.example.moa.core.designsystem.component.MoaDashedButton
 import com.example.moa.core.designsystem.component.MoaPageIndicator
 import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.core.model.PaymentCard
@@ -32,7 +41,6 @@ import com.example.moa.core.util.formatWon
 
 private val CardHeight = 156.dp
 
-//Swipeable "My Cards" carousel; the next card peeks in from the right. Tap a card to select it.
 @Composable
 fun CardCarousel(
     cards: List<PaymentCard>,
@@ -42,19 +50,10 @@ fun CardCarousel(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoaTheme.spacing
-    if (cards.isEmpty()) {
-        MoaDashedButton(
-            text = stringResource(R.string.home_connect_bank),
-            onClick = onConnectBankClick,
-            modifier = modifier
-                .padding(horizontal = spacing.screenHorizontal)
-                .height(CardHeight),
-        )
-        return
-    }
+    val pageCount = cards.size + 1 // + "Connect a bank"
     val pagerState = rememberPagerState(
         initialPage = cards.indexOfFirst { it.id == selectedCardId }.coerceAtLeast(0),
-        pageCount = { cards.size },
+        pageCount = { pageCount },
     )
     val cardColors = listOf(MoaTheme.colors.primaryLight, MoaTheme.colors.secondary, MoaTheme.colors.tertiary)
 
@@ -65,23 +64,101 @@ fun CardCarousel(
             pageSpacing = spacing.sm,
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
-            val card = cards[page]
-            PaymentCardItem(
-                card = card,
-                isSelected = card.id == selectedCardId,
-                background = cardColors[page % cardColors.size],
-                onClick = { onCardClick(card) },
-            )
+            val card = cards.getOrNull(page)
+            if (card != null) {
+                PaymentCardItem(
+                    card = card,
+                    isSelected = card.id == selectedCardId,
+                    background = cardColors[page % cardColors.size],
+                    onClick = { onCardClick(card) },
+                )
+            } else {
+                AddBankCard(
+                    isFirstBank = cards.isEmpty(),
+                    onClick = onConnectBankClick,
+                    // Last page: nothing peeks after it, so stretch it into the right "peek" gap
+                    // (end padding − screen margin) to line up with "Add card" above.
+                    modifier = Modifier.extendToEnd(spacing.huge - spacing.screenHorizontal),
+                )
+            }
         }
         Spacer(Modifier.height(spacing.sm))
         MoaPageIndicator(
-            pageCount = cards.size,
+            pageCount = pageCount,
             currentPage = pagerState.currentPage,
             activeColor = MoaTheme.colors.primary,
             inactiveColor = MoaTheme.colors.divider,
             dotSize = 6.dp,
             activeWidth = 24.dp,
             spacing = spacing.xxs,
+        )
+    }
+}
+
+// Extra wider for the end
+private fun Modifier.extendToEnd(extra: Dp): Modifier = layout { measurable, constraints ->
+    val extraPx = extra.roundToPx().coerceAtLeast(0)
+    val width = constraints.maxWidth + extraPx
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(0, 0) }
+}
+
+/** Dashed "Connect a bank" card shown after the user's cards. */
+@Composable
+private fun AddBankCard(
+    isFirstBank: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MoaTheme.colors
+    val shape = MoaTheme.shapes.large
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(CardHeight)
+            .clip(shape)
+            .background(colors.surface.copy(alpha = 0.7f))
+            .drawBehind {
+                drawOutline(
+                    outline = shape.createOutline(size, layoutDirection, this),
+                    color = colors.primaryLight,
+                    style = Stroke(
+                        width = 1.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())),
+                    ),
+                )
+            }
+            .clickable(onClick = onClick)
+            .padding(MoaTheme.spacing.md),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(colors.tintRose),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_plus),
+                contentDescription = null,
+                tint = colors.primaryDark,
+                modifier = Modifier.size(MoaTheme.sizes.iconMedium),
+            )
+        }
+        Spacer(Modifier.height(MoaTheme.spacing.sm))
+        Text(
+            text = stringResource(R.string.home_add_bank_title),
+            style = MoaTheme.typography.titleSmall,
+            color = colors.textPrimary,
+        )
+        Text(
+            text = stringResource(if (isFirstBank) R.string.home_add_bank_subtitle_first else R.string.home_add_bank_subtitle),
+            style = MoaTheme.typography.caption,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
         )
     }
 }

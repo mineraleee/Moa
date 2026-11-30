@@ -1,56 +1,73 @@
 package com.example.moa.core.data.repository
 
-import android.util.Log
-import com.example.moa.BuildConfig
-import com.example.moa.core.network.ApiException
-import com.example.moa.core.network.toApiError
-import com.google.firebase.auth.FirebaseAuth
-import kotlinx.coroutines.tasks.await
+import com.example.moa.core.data.mapper.toDomain
+import com.example.moa.core.data.session.Session
+import com.example.moa.core.data.session.SessionStore
+import com.example.moa.core.model.User
+import com.example.moa.core.network.AuthApi
+import com.example.moa.core.network.MoaApi
+import com.example.moa.core.network.apiCall
+import com.example.moa.core.network.model.AuthResponse
+import com.example.moa.core.network.model.ForgotPasswordRequest
+import com.example.moa.core.network.model.LoginRequest
+import com.example.moa.core.network.model.LogoutRequest
+import com.example.moa.core.network.model.ResetPasswordRequest
+import com.example.moa.core.network.model.SignUpRequest
 
-/** Firebase login. moa-backend identifies users by their Firebase ID token. */
+/** Email/password accounts handled by moa-backend (/auth/…). */
 interface AuthRepository {
-    val isSignedIn: Boolean
+    val isLoggedIn: Boolean
 
-    /** Display name of the signed-in user, or null (e.g. anonymous). */
-    val displayName: String?
+    /** The logged-in user, or null. */
+    val currentUser: User?
 
-    /** Make sure a Firebase user exists so backend calls carry a valid ID token. */
-    suspend fun ensureSignedIn(): Result<Unit>
+    /** POST /auth/login. On success the session (tokens + user) is saved. */
+    suspend fun logIn(email: String, password: String): Result<User>
 
-    fun signOut()
+    /** POST /auth/signup — creates the account and logs in. */
+    suspend fun signUp(name: String, email: String, password: String): Result<User>
+
+    /** POST /auth/logout, then forgets the session (even if the call fails). */
+    suspend fun logOut()
+
+    /** Forgot password, step 1: ask for a 6-digit reset code for [email]. */
+    suspend fun requestPasswordReset(email: String): Result<Unit>
+
+    /** Forgot password, step 2: set [newPassword] with the [code]. The user then logs in again. */
+    suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit>
 }
 
-/**
- * TEMPORARY: email/password login isn't built yet, so [ensureSignedIn] signs in anonymously.
- * The anonymous user persists across app restarts until [signOut]. TODO
- */
-class FirebaseAuthRepository(
-    private val auth: FirebaseAuth,
+class NetworkAuthRepository(
+    private val authApi: AuthApi,
+    private val moaApi: MoaApi,
+    private val sessionStore: SessionStore,
 ) : AuthRepository {
 
-    override val isSignedIn: Boolean get() = auth.currentUser != null
+    override val isLoggedIn: Boolean get() = sessionStore.isLoggedIn
 
-    override val displayName: String? get() = auth.currentUser?.displayName?.takeIf { it.isNotBlank() }
+    override val currentUser: User? get() = sessionStore.current?.user
 
-    override suspend fun ensureSignedIn(): Result<Unit> = runCatching {
-        if (auth.currentUser == null) {
-            auth.signInAnonymously().await()
-        }
-        if (BuildConfig.DEBUG) logIdTokenForDebugging()
-        Unit
-    }.recoverCatching { throw ApiException(it.toApiError()) }
+    override suspend fun logIn(email: String, password: String): Result<User> =
+        apiCall { authApi.logIn(LoginRequest(email.trim(), password)) }.map { it.saveSession() }
 
-    override fun signOut() = auth.signOut()
+    override suspend fun signUp(name: String, email: String, password: String): Result<User> =
+        apiCall { authApi.signUp(SignUpRequest(name.trim(), email.trim(), password)) }.map { it.saveSession() }
 
-    /** DEBUG BUILDS ONLY: prints uid + ID token to Logcat (tag "MoaAuth"). Token valid ~1 hour. */
-    private suspend fun logIdTokenForDebugging() {
-        val user = auth.currentUser ?: return
-        val token = runCatching { user.getIdToken(false).await().token }.getOrNull() ?: return
-        Log.d(TAG, "uid=${user.uid}")
-        Log.d(TAG, "idToken=$token")
+    override suspend fun logOut() {
+        // TODO: send this phone's FCM token once push notifications are set up.
+        apiCall { moaApi.logOut(LogoutRequest()) }
+        sessionStore.clear()
     }
 
-    private companion object {
-        const val TAG = "MoaAuth"
+    override suspend fun requestPasswordReset(email: String): Result<Unit> =
+        apiCall { authApi.forgotPassword(ForgotPasswordRequest(email.trim())) }
+
+    override suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit> =
+        apiCall { authApi.resetPassword(ResetPasswordRequest(email.trim(), code.trim(), newPassword)) }
+
+    private fun AuthResponse.saveSession(): User {
+        val user = user.toDomain()
+        sessionStore.save(Session(idToken = idToken, refreshToken = refreshToken, user = user))
+        return user
     }
 }

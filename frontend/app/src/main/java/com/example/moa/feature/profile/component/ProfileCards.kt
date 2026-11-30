@@ -1,6 +1,5 @@
 package com.example.moa.feature.profile.component
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +20,8 @@ import com.example.moa.R
 import com.example.moa.core.designsystem.component.MoaCard
 import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.core.model.BankAccount
+import com.example.moa.core.model.BankAccountType
+import com.example.moa.core.ui.BankLogo
 
 @Composable
 fun BankAccountCard(
@@ -36,29 +37,40 @@ fun BankAccountCard(
         contentPadding = PaddingValues(start = spacing.lg, end = spacing.xs, top = spacing.md, bottom = spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(account.logo),
-                contentDescription = account.bankName,
-                modifier = Modifier.size(36.dp),
-            )
+            BankLogo(bankCode = account.bankCode, contentDescription = account.bankNameEn)
             Spacer(Modifier.width(spacing.md))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = account.bankName,
+                    text = account.bankNameEn,
                     style = MoaTheme.typography.titleMedium,
                     color = MoaTheme.colors.textPrimary,
                 )
-                Text(
-                    text = stringResource(R.string.profile_card_masked, account.cardLast4),
-                    style = MoaTheme.typography.bodySmall,
-                    color = MoaTheme.colors.textSecondary,
-                )
+                if (account.needsReconnect) {
+                    // The bank stopped accepting its token: tapping the card reconnects it.
+                    Text(
+                        text = stringResource(R.string.profile_needs_reconnect),
+                        style = MoaTheme.typography.bodySmall,
+                        color = MoaTheme.colors.statusOverLimit,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(
+                            when (account.type) {
+                                BankAccountType.CARD -> R.string.profile_card_masked
+                                BankAccountType.BANK_ACCOUNT -> R.string.profile_account_masked
+                            },
+                            account.last4,
+                        ),
+                        style = MoaTheme.typography.bodySmall,
+                        color = MoaTheme.colors.textSecondary,
+                    )
+                }
             }
             if (onDisconnectClick != null) {
                 IconButton(onClick = onDisconnectClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_circle_minus),
-                        contentDescription = stringResource(R.string.cd_disconnect_bank, account.bankName),
+                        contentDescription = stringResource(R.string.cd_disconnect_bank, account.bankNameEn),
                         tint = MoaTheme.colors.statusOverLimit,
                         modifier = Modifier.size(MoaTheme.sizes.iconMedium + 4.dp),
                     )

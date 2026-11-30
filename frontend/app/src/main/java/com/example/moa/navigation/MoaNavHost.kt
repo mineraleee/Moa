@@ -7,7 +7,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
 import com.example.moa.feature.auth.navigation.LoginRoute
 import com.example.moa.feature.auth.navigation.RegisterRoute
+import com.example.moa.feature.auth.navigation.forgotPasswordScreen
 import com.example.moa.feature.auth.navigation.loginScreen
+import com.example.moa.feature.auth.navigation.navigateToForgotPassword
 import com.example.moa.feature.auth.navigation.navigateToLogin
 import com.example.moa.feature.auth.navigation.navigateToRegister
 import com.example.moa.feature.auth.navigation.registerScreen
@@ -27,10 +29,12 @@ import com.example.moa.feature.profile.navigation.profileGraph
 fun MoaNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    /** [HomeRoute] when a saved session exists, otherwise [OnboardingRoute]. */
+    startDestination: Any = OnboardingRoute,
 ) {
     NavHost(
         navController = navController,
-        startDestination = OnboardingRoute,
+        startDestination = startDestination,
         modifier = modifier,
     ) {
         // ── Auth ──
@@ -43,8 +47,13 @@ fun MoaNavHost(
             onSignUpClick = {
                 navController.navigateToRegister(navOptions { popUpTo<LoginRoute> { inclusive = true } })
             },
-            onForgotPasswordClick = { /* TODO: forgot-password flow */ },
+            onForgotPasswordClick = { email -> navController.navigateToForgotPassword(email) },
             onLoginSuccess = { navController.navigateToMain() },
+        )
+        forgotPasswordScreen(
+            onBackClick = { navController.popBackStack() },
+            // After the reset (or "Log in"), go back to the Login screen underneath.
+            onLoginClick = { navController.popBackStack() },
         )
         registerScreen(
             onBackClick = { navController.popBackStack() },
@@ -83,6 +92,14 @@ fun MoaNavHost(
             )
         }
     }
+}
+
+/** Session could not be refreshed: clear everything and ask the user to log in again. */
+fun NavHostController.navigateToLoginAfterSessionExpired() {
+    navigate(OnboardingRoute) {
+        popUpTo(graph.id) { inclusive = true }
+    }
+    navigateToLogin()
 }
 
 // Enter the main area, removing onboarding/auth screens from the back stack.

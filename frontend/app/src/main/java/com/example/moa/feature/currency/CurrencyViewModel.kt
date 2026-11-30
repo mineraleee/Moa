@@ -1,109 +1,149 @@
 package com.example.moa.feature.currency
 
 import androidx.lifecycle.ViewModel
-import com.example.moa.R
+import androidx.lifecycle.viewModelScope
+import com.example.moa.core.data.repository.ExchangeRateRepository
+import com.example.moa.core.di.AppContainer
 import com.example.moa.core.model.Currency
-import com.example.moa.core.model.RemittanceProvider
-import com.example.moa.core.model.RemittanceProviderType
-import com.example.moa.core.model.RemittanceQuote
+import com.example.moa.core.model.ExchangeRate
+import com.example.moa.core.model.RateSource
+import com.example.moa.core.network.ApiError
+import com.example.moa.core.network.apiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-enum class ProviderFilter { ALL, REMITTANCE_APPS, BANKS }
+/** What the receiver gets through one official rate source. */
+data class RateQuote(
+    val source: RateSource,
+    /** 1 [CurrencyUiState.sendCurrency] = [rate] [CurrencyUiState.receiveCurrency]. */
+    val rate: Double,
+    val receiveAmount: Double,
+    /** Highest receive amount of all sources. */
+    val isBest: Boolean,
+)
 
+/**
+ * Moa only converts to or from Korean won: one side is always [Currency.KRW],
+ * the other is the chosen [foreignCurrency]. Swapping just flips the direction.
+ * Rates come from GET /rates/{currency} as "1 KRW = x foreign".
+ */
 data class CurrencyUiState(
-    val amountInput: String,
-    val foreignCurrency: Currency,
-    val isSendingKrw: Boolean,
-    val foreignCurrencies: List<Currency>,
-    val providers: List<RemittanceProvider>,
-    val filter: ProviderFilter,
+    /** Raw digits typed by the user, e.g. "1000000". */
+    val amountInput: String = "1000000",
+    val foreignCurrency: Currency = DEFAULT_FOREIGN,
+    /** true = KRW → foreign (default), false = foreign → KRW. */
+    val isSendingKrw: Boolean = true,
+    /** From GET /currencies (KRW excluded). */
+    val foreignCurrencies: List<Currency> = emptyList(),
+    /** Rate for [foreignCurrency]; null while loading or after an error. */
+    val exchangeRate: ExchangeRate? = null,
+    val isLoading: Boolean = true,
+    val error: ApiError? = null,
 ) {
-    val sendCurrency: Currency get() = if (isSendingKrw) Krw else foreignCurrency
-    val receiveCurrency: Currency get() = if (isSendingKrw) foreignCurrency else Krw
+    val sendCurrency: Currency get() = if (isSendingKrw) Currency.KRW else foreignCurrency
+    val receiveCurrency: Currency get() = if (isSendingKrw) foreignCurrency else Currency.KRW
 
     val amount: Double get() = amountInput.toDoubleOrNull() ?: 0.0
 
-    val quotes: List<RemittanceQuote>
-        get() = providers
-            .filter {
-                when (filter) {
-                    ProviderFilter.ALL -> true
-                    ProviderFilter.REMITTANCE_APPS -> it.type == RemittanceProviderType.REMITTANCE_APP
-                    ProviderFilter.BANKS -> it.type == RemittanceProviderType.BANK
-                }
-            }
-            .map { quote(it) }
-            .sortedByDescending { it.receiveAmount }
+    /** Blended market rate in the current direction (1 send = x receive). */
+    val marketRate: Double? get() = exchangeRate?.rate?.let(::directional)
 
-    private fun quote(provider: RemittanceProvider): RemittanceQuote {
-        val amountKrw = amount / sendCurrency.perKrw
-        val afterFeeKrw = (amountKrw - provider.feeKrw).coerceAtLeast(0.0)
-        val rate = receiveCurrency.perKrw / sendCurrency.perKrw * provider.rateMargin
-        return RemittanceQuote(
-            provider = provider,
-            rate = rate,
-            receiveAmount = afterFeeKrw * receiveCurrency.perKrw * provider.rateMargin,
-        )
+    /** One quote per official source, best deal first. */
+    val quotes: List<RateQuote>
+        get() {
+            val sources = exchangeRate?.sources.orEmpty().filter { it.rate > 0 }
+            val sorted = sources
+                .map { source ->
+                    val rate = directional(source.rate)
+                    RateQuote(source = source, rate = rate, receiveAmount = amount * rate, isBest = false)
+                }
+                .sortedByDescending { it.receiveAmount }
+            // Only call one "best" when there is something to compare it with.
+            return if (sorted.size > 1) sorted.mapIndexed { i, q -> q.copy(isBest = i == 0) } else sorted
+        }
+
+    /** API rates are "1 KRW = x foreign"; foreign → KRW is the inverse. */
+    private fun directional(krwToForeign: Double): Double =
+        if (isSendingKrw) krwToForeign else if (krwToForeign > 0) 1 / krwToForeign else 0.0
+
+    companion object {
+        val DEFAULT_FOREIGN = Currency.of(code = "IDR", name = "Indonesian Rupiah")
     }
 }
 
-class CurrencyViewModel : ViewModel() {
+class CurrencyViewModel(
+    private val exchangeRateRepository: ExchangeRateRepository = AppContainer.exchangeRateRepository,
+) : ViewModel() {
 
-    // TODO: fetch currencies, live rates and providers from the API.
-    private val _uiState = MutableStateFlow(MockCurrencyState)
+    private val _uiState = MutableStateFlow(CurrencyUiState())
     val uiState: StateFlow<CurrencyUiState> = _uiState.asStateFlow()
+
+    /** Rates already fetched in this session, by currency code (switching back is instant). */
+    private val rateCache = mutableMapOf<String, ExchangeRate>()
+
+    init {
+        loadCurrencies()
+    }
 
     fun onAmountChange(input: String) = _uiState.update {
         it.copy(amountInput = input.filter(Char::isDigit).trimStart('0').take(MAX_DIGITS))
     }
 
-    fun onForeignCurrencyChange(currency: Currency) = _uiState.update { it.copy(foreignCurrency = currency) }
+    fun onForeignCurrencyChange(currency: Currency) {
+        if (currency.code == _uiState.value.foreignCurrency.code) return
+        _uiState.update { it.copy(foreignCurrency = currency, exchangeRate = null, error = null) }
+        loadRate(currency.code)
+    }
 
-    /** Flip between KRW → foreign and foreign → KRW. */
+    /** Flip between KRW → foreign and foreign → KRW (same rate, inverted). */
     fun onSwapClick() = _uiState.update { it.copy(isSendingKrw = !it.isSendingKrw) }
 
-    fun onFilterChange(filter: ProviderFilter) = _uiState.update { it.copy(filter = filter) }
+    fun onRetry() {
+        _uiState.update { it.copy(error = null) }
+        if (_uiState.value.foreignCurrencies.isEmpty()) loadCurrencies() else loadRate(_uiState.value.foreignCurrency.code)
+    }
+
+    private fun loadCurrencies() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            exchangeRateRepository.getCurrencies()
+                .onSuccess { currencies ->
+                    val current = _uiState.value.foreignCurrency
+                    // Keep the current choice if available, else prefer IDR / USD, else the first one.
+                    val selected = currencies.firstOrNull { it.code == current.code }
+                        ?: currencies.firstOrNull { it.code == "USD" }
+                        ?: currencies.firstOrNull()
+                        ?: current
+                    _uiState.update { it.copy(foreignCurrencies = currencies, foreignCurrency = selected) }
+                    loadRate(selected.code)
+                }
+                .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.apiError) } }
+        }
+    }
+
+    private fun loadRate(code: String) {
+        rateCache[code]?.let { cached ->
+            _uiState.update { it.copy(exchangeRate = cached, isLoading = false, error = null) }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            val result = exchangeRateRepository.getRate(code)
+            // The user may have picked another currency meanwhile: ignore stale answers.
+            if (_uiState.value.foreignCurrency.code != code) return@launch
+            result
+                .onSuccess { rate ->
+                    rateCache[code] = rate
+                    _uiState.update { it.copy(exchangeRate = rate, isLoading = false) }
+                }
+                .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.apiError) } }
+        }
+    }
 
     private companion object {
         const val MAX_DIGITS = 12
     }
 }
-
-/** The fixed side of every conversion. */
-val Krw = Currency(code = "KRW", symbol = "₩", country = "South Korea", perKrw = 1.0)
-private val Idr = Currency(code = "IDR", symbol = "Rp", country = "Indonesia", perKrw = 11.6)
-
-internal val MockCurrencyState = CurrencyUiState(
-    amountInput = "1000000",
-    foreignCurrency = Idr,
-    isSendingKrw = true,
-    foreignCurrencies = listOf(
-        Idr,
-        Currency(code = "VND", symbol = "₫", country = "Vietnam", perKrw = 17.9),
-        Currency(code = "PHP", symbol = "₱", country = "Philippines", perKrw = 0.042, decimals = 2),
-        Currency(code = "USD", symbol = "$", country = "United States", perKrw = 0.00072, decimals = 2),
-        Currency(code = "JPY", symbol = "¥", country = "Japan", perKrw = 0.11),
-    ),
-    providers = listOf(
-        RemittanceProvider(
-            id = "hana",
-            name = "Hana Bank",
-            type = RemittanceProviderType.BANK,
-            logo = R.drawable.img_bank_hana,
-            rateMargin = 0.99569,
-            feeKrw = 5_000,
-        ),
-        RemittanceProvider(
-            id = "hanpass",
-            name = "Hanpass",
-            type = RemittanceProviderType.REMITTANCE_APP,
-            logo = R.drawable.img_hanpass,
-            rateMargin = 0.99,
-            feeKrw = 3_000,
-        ),
-    ),
-    filter = ProviderFilter.ALL,
-)

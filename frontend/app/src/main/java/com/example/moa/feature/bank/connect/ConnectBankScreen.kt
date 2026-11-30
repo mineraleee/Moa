@@ -157,13 +157,10 @@ fun ConnectBankContent(
         }
     }
 
-    if (uiState.importedTransactions != null) {
+    uiState.connection?.let { connection ->
         MoaMessageDialog(
             title = stringResource(R.string.connect_bank_success_title),
-            message = stringResource(
-                R.string.connect_bank_success_body,
-                uiState.selectedBank?.nameEn ?: stringResource(R.string.connect_bank_bank_name),
-            ),
+            message = stringResource(R.string.connect_bank_success_body, connection.account.bankNameEn),
             confirmText = stringResource(R.string.connect_bank_success_action),
             onConfirm = {
                 onSuccessDismiss()

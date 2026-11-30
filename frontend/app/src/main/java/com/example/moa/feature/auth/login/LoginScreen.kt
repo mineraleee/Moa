@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +35,8 @@ import com.example.moa.feature.auth.component.AuthScaffold
 fun LoginScreen(
     onBackClick: () -> Unit,
     onSignUpClick: () -> Unit,
-    onForgotPasswordClick: () -> Unit,
+    /** Receives the email typed so far, to pre-fill Forgot Password. */
+    onForgotPasswordClick: (email: String) -> Unit,
     onLoginSuccess: () -> Unit,
     viewModel: LoginViewModel = viewModel(),
 ) {
@@ -48,7 +51,7 @@ fun LoginScreen(
         onLoginClick = viewModel::onLoginClick,
         onBackClick = onBackClick,
         onSignUpClick = onSignUpClick,
-        onForgotPasswordClick = onForgotPasswordClick,
+        onForgotPasswordClick = { onForgotPasswordClick(uiState.email) },
     )
 }
 
@@ -89,7 +92,12 @@ fun LoginContent(
             label = stringResource(R.string.field_email),
             placeholder = stringResource(R.string.field_email_placeholder),
             leadingIcon = R.drawable.ic_mail,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            isError = uiState.showMissingFields && uiState.email.isBlank(),
+            keyboardOptions = KeyboardOptions(
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next,
+            ),
         )
         Spacer(Modifier.height(spacing.md))
         MoaPasswordField(
@@ -97,6 +105,7 @@ fun LoginContent(
             onValueChange = onPasswordChange,
             label = stringResource(R.string.field_password),
             placeholder = stringResource(R.string.login_password_placeholder),
+            isError = uiState.showMissingFields && uiState.password.isEmpty(),
             keyboardActions = KeyboardActions(onDone = {
                 focusManager.clearFocus()
                 onLoginClick()
@@ -112,6 +121,16 @@ fun LoginContent(
             )
         }
         Spacer(Modifier.height(spacing.md))
+        if (uiState.showMissingFields) {
+            Text(
+                text = stringResource(R.string.login_error_missing_fields),
+                style = MoaTheme.typography.bodySmall,
+                color = colors.statusOverLimit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = spacing.sm),
+            )
+        }
         ApiErrorText(error = uiState.error)
         MoaPrimaryButton(
             text = stringResource(R.string.action_log_in),

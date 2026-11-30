@@ -2,13 +2,14 @@ package com.example.moa.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.moa.R
 import com.example.moa.core.data.repository.AuthRepository
-import com.example.moa.core.data.repository.PocketRepository
-import com.example.moa.core.data.repository.TransactionRepository
+import com.example.moa.core.data.repository.BankRepository
+import com.example.moa.core.data.repository.ProfileRepository
 import com.example.moa.core.di.AppContainer
 import com.example.moa.core.model.BankAccount
 import com.example.moa.core.model.UserProfile
+import com.example.moa.core.network.ApiError
+import com.example.moa.core.network.apiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,66 +17,88 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ProfileUiState(
-    val user: UserProfile,
-    val connectedBanks: List<BankAccount>,
+    /** Null until GET /me/profile answers the first time. */
+    val profile: UserProfile? = null,
+    val isLoading: Boolean = true,
+    /** First load failed → full-screen error with "Try again". */
+    val loadError: ApiError? = null,
+    /** Disconnect / refresh failed → inline message, data stays visible. */
+    val actionError: ApiError? = null,
+    /** Non-null → "Disconnect <bank>?" confirmation dialog is open. */
     val bankToDisconnect: BankAccount? = null,
+    val isDisconnecting: Boolean = false,
+    val isLoggingOut: Boolean = false,
+    /** Becomes true after logout → the screen navigates back to Onboarding. */
+    val isLoggedOut: Boolean = false,
 )
 
 class ProfileViewModel(
+    private val profileRepository: ProfileRepository = AppContainer.profileRepository,
+    private val bankRepository: BankRepository = AppContainer.bankRepository,
     private val authRepository: AuthRepository = AppContainer.authRepository,
-    private val pocketRepository: PocketRepository = AppContainer.pocketRepository,
-    private val transactionRepository: TransactionRepository = AppContainer.transactionRepository,
 ) : ViewModel() {
 
-    // TODO: name, email and connected banks are still mock — moa-backend has no profile/accounts endpoint yet.
-    private val _uiState = MutableStateFlow(MockProfile)
+    private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
-//  Called each time Profile becomes visible: refresh the pocket / transaction counts.
-    fun onScreenShown() {
+    /** Called each time Profile becomes visible (e.g. back from Connect Bank) → fresh data. */
+    fun onScreenShown() = loadProfile()
+
+    fun onRetry() {
+        _uiState.update { it.copy(loadError = null) }
+        loadProfile()
+    }
+
+    private fun loadProfile() {
         viewModelScope.launch {
-            pocketRepository.getPockets().onSuccess { pockets ->
-                _uiState.update { it.copy(user = it.user.copy(pocketCount = pockets.size)) }
-            }
-            transactionRepository.getTransactions().onSuccess { transactions ->
-                _uiState.update { it.copy(user = it.user.copy(transactionCount = transactions.size)) }
-            }
+            val firstLoad = _uiState.value.profile == null
+            if (firstLoad) _uiState.update { it.copy(isLoading = true, loadError = null) }
+            profileRepository.getProfile()
+                .onSuccess { profile -> _uiState.update { it.copy(profile = profile, isLoading = false) } }
+                .onFailure { e ->
+                    _uiState.update {
+                        if (firstLoad) it.copy(isLoading = false, loadError = e.apiError)
+                        else it.copy(isLoading = false, actionError = e.apiError)
+                    }
+                }
         }
     }
 
-    // Disconnect a bank
+    // ---- Disconnect a bank account (DELETE /bank/accounts/{id}) ----
 
-    fun onDisconnectClick(bank: BankAccount) = _uiState.update { it.copy(bankToDisconnect = bank) }
+    fun onDisconnectClick(account: BankAccount) =
+        _uiState.update { it.copy(bankToDisconnect = account, actionError = null) }
 
-    fun onDisconnectDismiss() = _uiState.update { it.copy(bankToDisconnect = null) }
+    fun onDisconnectDismiss() = _uiState.update { if (it.isDisconnecting) it else it.copy(bankToDisconnect = null) }
 
     fun onDisconnectConfirm() {
-        val bank = _uiState.value.bankToDisconnect ?: return
-        // TODO: call the backend once moa-backend exposes a disconnect endpoint (e.g. DELETE /bank).
-        //  For now only the local list changes; existing transactions are untouched, as the dialog says.
-        _uiState.update { state ->
-            state.copy(
-                bankToDisconnect = null,
-                connectedBanks = state.connectedBanks.filterNot { it.id == bank.id },
-            )
+        val account = _uiState.value.bankToDisconnect ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDisconnecting = true) }
+            bankRepository.disconnect(account.id)
+                .onSuccess {
+                    _uiState.update { it.copy(isDisconnecting = false, bankToDisconnect = null) }
+                    loadProfile() // counts and the account list change on the server
+                }
+                .onFailure { e ->
+                    _uiState.update {
+                        it.copy(isDisconnecting = false, bankToDisconnect = null, actionError = e.apiError)
+                    }
+                }
         }
     }
 
-    /**
-     * Signs out of Firebase. Note: with the temporary anonymous login, signing back in creates
-     * a NEW anonymous user, so the bank has to be connected again.
-     */
-    fun onLogoutClick() = authRepository.signOut()
-}
+    fun onDismissActionError() = _uiState.update { it.copy(actionError = null) }
 
-internal val MockProfile = ProfileUiState(
-    user = UserProfile(
-        name = "CAUde Kim",
-        email = "caude.kim@gmail.com",
-        pocketCount = 4,
-        transactionCount = 126,
-    ),
-    connectedBanks = listOf(
-        BankAccount(id = "hana-1", bankName = "Hana Bank", cardLast4 = "1234", logo = R.drawable.img_bank_hana),
-    ),
-)
+    // ---- Log out ----
+
+    /** POST /auth/logout, then forget the saved tokens (even if the call failed). */
+    fun onLogoutClick() {
+        if (_uiState.value.isLoggingOut) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoggingOut = true) }
+            authRepository.logOut()
+            _uiState.update { it.copy(isLoggingOut = false, isLoggedOut = true) }
+        }
+    }
+}

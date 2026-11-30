@@ -1,12 +1,12 @@
 package com.example.moa.feature.auth.register
 
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moa.core.data.repository.AuthRepository
-import com.example.moa.core.network.ApiError
-import com.example.moa.core.network.ApiException
-import com.example.moa.core.network.toApiError
 import com.example.moa.core.di.AppContainer
+import com.example.moa.core.network.ApiError
+import com.example.moa.core.network.apiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,14 +18,22 @@ data class RegisterUiState(
     val email: String = "",
     val password: String = "",
     val isLoading: Boolean = false,
+    /** Set after the first submit attempt so field errors only appear once the user tried. */
     val showErrors: Boolean = false,
+    /** Backend/network error, e.g. 409 "This email is already registered". */
     val error: ApiError? = null,
+    /** Becomes true once the account is created → the screen moves on to Connect Bank. */
     val isRegistered: Boolean = false,
 ) {
-    val isPasswordValid: Boolean get() = password.length >= 8 && password.any(Char::isDigit)
+    val isPasswordValid: Boolean get() = password.length >= 6
+    val isEmailValid: Boolean get() = Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+
     val isPasswordError: Boolean get() = showErrors && !isPasswordValid
+    val isEmailError: Boolean get() = showErrors && !isEmailValid
+    val isNameError: Boolean get() = showErrors && name.isBlank()
+
     val canSubmit: Boolean
-        get() = name.isNotBlank() && email.isNotBlank() && isPasswordValid && !isLoading
+        get() = name.isNotBlank() && isEmailValid && isPasswordValid && !isLoading
 }
 
 class RegisterViewModel(
@@ -43,18 +51,14 @@ class RegisterViewModel(
 
     fun onCreateAccountClick() {
         _uiState.update { it.copy(showErrors = true) }
-        if (!_uiState.value.canSubmit) return
+        val state = _uiState.value
+        if (!state.canSubmit) return
 
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            // TEMPORARY: account creation isn't built yet. Sign in anonymously so the next
-            // screen (Connect Bank) can call moa-backend with a Firebase ID token.
-            authRepository.ensureSignedIn()
+            authRepository.signUp(state.name, state.email, state.password)
                 .onSuccess { _uiState.update { it.copy(isLoading = false, isRegistered = true) } }
-                .onFailure { e ->
-                    val error = (e as? ApiException)?.error ?: e.toApiError()
-                    _uiState.update { it.copy(isLoading = false, error = error) }
-                }
+                .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.apiError) } }
         }
     }
 }

@@ -1,15 +1,30 @@
 package com.example.moa.core.data.mapper
 
 import com.example.moa.core.model.AssignedBy
+import com.example.moa.core.model.Bank
+import com.example.moa.core.model.BankAccount
+import com.example.moa.core.model.BankAccountType
+import com.example.moa.core.model.Currency
+import com.example.moa.core.model.ExchangeRate
 import com.example.moa.core.model.Pocket
+import com.example.moa.core.model.RateSource
 import com.example.moa.core.model.PocketCategory
 import com.example.moa.core.model.Transaction
+import com.example.moa.core.model.User
+import com.example.moa.core.model.UserProfile
+import com.example.moa.core.network.model.NetworkBank
+import com.example.moa.core.network.model.NetworkBankAccount
+import com.example.moa.core.network.model.NetworkCurrency
+import com.example.moa.core.network.model.NetworkExchangeRate
 import com.example.moa.core.network.model.NetworkPocket
+import com.example.moa.core.network.model.NetworkProfile
 import com.example.moa.core.network.model.NetworkTransaction
+import com.example.moa.core.network.model.NetworkUser
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
-/** Network DTO → domain model. The UI only ever sees domain models. */
+//Network DTO → domain model. The UI only ever sees domain models.
 
 fun NetworkPocket.toDomain() = Pocket(
     id = id,
@@ -30,7 +45,53 @@ fun NetworkTransaction.toDomain() = Transaction(
     assignedBy = AssignedBy.entries.firstOrNull { it.name == assignedBy } ?: AssignedBy.UNKNOWN,
 )
 
-/** "2026-10-28T00:00:00.000+09:00" → OffsetDateTime */
+fun NetworkUser.toDomain() = User(uid = uid, name = name, email = email)
+
+fun NetworkBank.toDomain() = Bank(code = code, nameKo = name, nameEn = nameEn)
+
+fun NetworkBankAccount.toDomain() = BankAccount(
+    id = id,
+    bankCode = bankCode,
+    bankName = bankName,
+    bankNameEn = bankNameEn,
+    type = if (type.equals("card", ignoreCase = true)) BankAccountType.CARD else BankAccountType.BANK_ACCOUNT,
+    name = name,
+    accountNumber = accountNumber,
+    last4 = last4,
+    needsReconnect = needsReconnect,
+)
+
+fun NetworkProfile.toDomain() = UserProfile(
+    user = user.toDomain(),
+    pocketCount = summary.pockets,
+    transactionCount = summary.transactions,
+    bankAccountCount = summary.bankAccounts,
+    bankAccounts = bankAccounts.map { it.toDomain() },
+)
+
+fun NetworkCurrency.toDomain() = Currency.of(code = code, name = name)
+
+fun NetworkExchangeRate.toDomain(providerNames: Map<String, String>) = ExchangeRate(
+    currencyCode = to,
+    rate = rate,
+    date = date.toLocalDateOrNull(),
+    sources = providers.map {
+        RateSource(
+            code = it.providerCode,
+            name = providerNames[it.providerCode] ?: it.providerCode,
+            rate = it.rate,
+            date = it.date.toLocalDateOrNull(),
+        )
+    },
+)
+
+private fun String.toLocalDateOrNull(): LocalDate? =
+    try {
+        LocalDate.parse(this)
+    } catch (e: DateTimeParseException) {
+        null
+    }
+
 private fun String.toOffsetDateTimeOrNull(): OffsetDateTime? =
     try {
         OffsetDateTime.parse(this)

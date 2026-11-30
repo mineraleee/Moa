@@ -1,6 +1,5 @@
 package com.example.moa.feature.currency.component
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,35 +12,39 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.moa.R
 import com.example.moa.core.designsystem.component.MoaCard
+import com.example.moa.core.designsystem.component.MoaTag
 import com.example.moa.core.designsystem.theme.MoaTheme
 import com.example.moa.core.model.Currency
-import com.example.moa.core.model.RemittanceProviderType
-import com.example.moa.core.model.RemittanceQuote
-import com.example.moa.core.util.formatGrouped
+import com.example.moa.core.util.formatMoney
 import com.example.moa.core.util.formatRate
-import com.example.moa.core.util.formatWon
+import com.example.moa.feature.currency.RateQuote
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-/** One provider: logo, name, type and what the receiver gets with its rate & fee. */
+private val UpdatedFormat = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+
+/** One official rate source: who publishes it, what the receiver gets with it, the rate and its date. */
 @Composable
 fun ProviderQuoteCard(
-    quote: RemittanceQuote,
+    quote: RateQuote,
+    sendCurrency: Currency,
     receiveCurrency: Currency,
     modifier: Modifier = Modifier,
 ) {
     val colors = MoaTheme.colors
     val spacing = MoaTheme.spacing
-    val provider = quote.provider
+    val source = quote.source
 
     MoaCard(
         modifier = modifier.fillMaxWidth(),
@@ -49,25 +52,27 @@ fun ProviderQuoteCard(
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(provider.logo),
-                    contentDescription = provider.name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(40.dp),
-                )
+                SourceBadge(code = source.code)
                 Spacer(Modifier.width(spacing.md))
-                Column {
-                    Text(text = provider.name, style = MoaTheme.typography.titleMedium, color = colors.textPrimary)
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(
-                            when (provider.type) {
-                                RemittanceProviderType.BANK -> R.string.currency_type_bank
-                                RemittanceProviderType.REMITTANCE_APP -> R.string.currency_type_app
-                            }
-                        ),
-                        style = MoaTheme.typography.bodySmall,
-                        color = colors.textSecondary,
+                        text = source.name,
+                        style = MoaTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    source.date?.let { date ->
+                        Text(
+                            text = stringResource(R.string.currency_updated, date.format(UpdatedFormat)),
+                            style = MoaTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                }
+                if (quote.isBest) {
+                    Spacer(Modifier.width(spacing.xs))
+                    MoaTag(text = stringResource(R.string.currency_best_rate), background = colors.tintMint)
                 }
             }
             Spacer(Modifier.height(spacing.md))
@@ -78,7 +83,7 @@ fun ProviderQuoteCard(
                     .fillMaxWidth()
                     .clip(MoaTheme.shapes.medium)
                     .background(colors.backgroundBlush)
-                    .padding(horizontal = spacing.md, vertical = spacing.md),
+                    .padding(spacing.md),
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -87,25 +92,48 @@ fun ProviderQuoteCard(
                         color = colors.textSecondary,
                     )
                     Text(
-                        text = receiveCurrency.symbol + quote.receiveAmount.formatGrouped(receiveCurrency.decimals),
+                        text = quote.receiveAmount.formatMoney(receiveCurrency),
                         style = MoaTheme.typography.amountMedium,
                         color = colors.textPrimary,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    LabeledValue(label = stringResource(R.string.currency_rate), value = quote.rate.formatRate())
-                    LabeledValue(label = stringResource(R.string.currency_fee), value = provider.feeKrw.formatWon())
+                    Text(
+                        text = stringResource(R.string.currency_rate),
+                        style = MoaTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.currency_rate_value,
+                            sendCurrency.code,
+                            quote.rate.formatRate(),
+                            receiveCurrency.code,
+                        ),
+                        style = MoaTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                    )
                 }
             }
         }
     }
 }
 
+/** Round badge with the source's short code ("BI", "ECB") — sources have no logos. */
 @Composable
-private fun LabeledValue(label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = MoaTheme.typography.bodySmall, color = MoaTheme.colors.textSecondary)
-        Box(Modifier.width(MoaTheme.spacing.xxs))
-        Text(text = value, style = MoaTheme.typography.titleSmall, color = MoaTheme.colors.textPrimary)
+private fun SourceBadge(code: String) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(MoaTheme.colors.tintSky),
+    ) {
+        Text(
+            text = code.take(4),
+            style = MoaTheme.typography.labelSmall,
+            color = MoaTheme.colors.textPrimary,
+            maxLines = 1,
+        )
     }
 }

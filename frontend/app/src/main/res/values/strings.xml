@@ -114,14 +114,8 @@
     <string name="currency_receiver_gets_in">Receiver gets in</string>
     <string name="currency_receiver_gets">Receiver gets</string>
     <string name="currency_rate">Rate</string>
-    <string name="currency_fee">Fee</string>
     <string name="currency_swap">Swap currencies</string>
-    <string name="currency_filter_all">All</string>
-    <string name="currency_filter_apps">Remittance Apps</string>
-    <string name="currency_filter_banks">Banks</string>
-    <string name="currency_type_bank">Bank</string>
-    <string name="currency_type_app">Remittance app</string>
-    <string name="currency_empty">No providers for this filter.</string>
+    <string name="currency_empty">No rates available for this currency right now.</string>
 
     <!-- Errors -->
     <string name="error_unreachable">Can’t reach the Moa server. Check that the backend is running and your phone is connected.</string>
@@ -162,4 +156,45 @@
     <!-- Connect bank: bank picker -->
     <string name="field_bank">Bank</string>
     <string name="field_bank_placeholder">Bank</string>
+
+    <!-- Auth / profile (backend) -->
+    <string name="login_error_missing_fields">Enter your email and password.</string>
+    <string name="register_email_invalid">Enter a valid email address.</string>
+    <string name="profile_account_masked">Account •••• %1$s</string>
+    <string name="profile_needs_reconnect">Connection expired — tap to connect again</string>
+    <string name="profile_no_banks">No bank connected yet.</string>
+
+    <!-- Forgot password -->
+    <string name="forgot_title">Forgot Password?</string>
+    <string name="forgot_subtitle">No worries! Enter your email and we\'ll send you a 6-digit code.</string>
+    <string name="forgot_subtitle_emphasis">6-digit code</string>
+    <string name="forgot_send_code">Send code</string>
+    <string name="forgot_reset_title">Reset Password</string>
+    <string name="forgot_reset_subtitle">Enter the code we sent to %1$s and choose a new password.</string>
+    <string name="forgot_code_label">Code</string>
+    <string name="forgot_code_placeholder">6-digit code</string>
+    <string name="forgot_code_invalid">Enter the 6 digits of your code.</string>
+    <string name="forgot_resend_code">Didn\'t get it? Resend code</string>
+    <string name="forgot_resend_code_link">Resend code</string>
+    <string name="forgot_code_resent">We sent you a new code.</string>
+    <string name="forgot_new_password_label">New password</string>
+    <string name="forgot_reset_action">Reset password</string>
+    <string name="forgot_debug_hint">Demo: the code is printed in the moa-backend console (valid 10 minutes).</string>
+    <string name="forgot_success_title">Password Changed!</string>
+    <string name="forgot_success_body">You can now log in with your new password.</string>
+    <string name="forgot_remember_password">Remember your password? Log in</string>
+    <string name="forgot_remember_password_link">Log in</string>
+
+    <!-- Currency (backend rates) -->
+    <string name="currency_market_rate">Market rate: 1 %1$s = %2$s %3$s</string>
+    <string name="currency_rate_value">1 %1$s = %2$s %3$s</string>
+    <string name="currency_updated">Updated %1$s</string>
+    <string name="currency_best_rate">Best rate</string>
+    <string name="currency_sources_title">Official rates</string>
+    <string name="currency_sources_subtitle">From central banks and the ECB via Frankfurter. Best deal first.</string>
+
+    <!-- Home: add-bank card in "My Cards" -->
+    <string name="home_add_bank_title">Connect a bank</string>
+    <string name="home_add_bank_subtitle">Add another card or account</string>
+    <string name="home_add_bank_subtitle_first">Link a card to see your spending here</string>
 </resources>
