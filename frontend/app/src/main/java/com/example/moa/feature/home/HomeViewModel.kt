@@ -56,8 +56,6 @@ data class HomeUiState(
     val selectedDayIndex: Int = today.dayOfWeek.value - 1,
     /** Non-null → "Move to pocket" sheet is open for this transaction. */
     val movingTransaction: Transaction? = null,
-    /** Non-null → budget dialog is open for this pocket. */
-    val editingPocket: Pocket? = null,
     val isSaving: Boolean = false,
 ) {
     val hasData: Boolean get() = pockets.isNotEmpty() || transactions.isNotEmpty()

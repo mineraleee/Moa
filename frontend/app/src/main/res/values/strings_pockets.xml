@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pockets tab -->
+    <string name="pockets_greeting">Hello, %1$s!</string>
+    <string name="pockets_monthly_overview">Monthly Overview • %1$s</string>
+    <string name="pockets_total_spent">Total Pocket Spent</string>
+    <string name="pockets_percent_used">%1$d%% used</string>
+    <string name="pockets_remaining">%1$s remaining</string>
+    <string name="pockets_over_budget">%1$s over budget</string>
+    <string name="pockets_total_budget">Budget: %1$s</string>
+    <string name="pockets_set_budget">Set Budget</string>
+    <string name="pockets_add_pocket">Add Pocket</string>
+    <string name="pockets_new_pocket">New Pocket</string>
+    <string name="pockets_your_pockets">Your Pockets</string>
+    <string name="pockets_empty">No pockets yet. Create your first one below.</string>
+    <string name="pockets_status_safe">Safe</string>
+    <string name="pockets_status_over">Over</string>
+    <string name="pockets_status_percent">%1$d%%</string>
+    <string name="pockets_left">%1$s left</string>
+    <string name="pockets_over_by">+%1$s over</string>
+    <string name="pockets_percent">%1$d%%</string>
+    <string name="pockets_budget_not_set">No budget set</string>
+    <string name="cd_pockets_month_picker">Select month</string>
+
+    <!-- Add pocket sheet -->
+    <string name="add_pocket_title">Create New Pocket</string>
+    <string name="add_pocket_subtitle">Name your pocket and set a monthly budget</string>
+    <string name="add_pocket_name_label">Pocket name</string>
+    <string name="add_pocket_name_placeholder">e.g. Groceries, Date Night</string>
+    <string name="add_pocket_budget_label">Monthly budget (₩)</string>
+    <string name="add_pocket_budget_placeholder">0</string>
+    <string name="add_pocket_budget_hint">Optional. Leave empty to set it later.</string>
+    <string name="add_pocket_create">Create Pocket</string>
+
+    <!-- Pocket picker sheet -->
+    <string name="pockets_picker_title">Choose a pocket</string>
+    <string name="pockets_picker_subtitle">Pick the pocket you want to set a budget for.</string>
+    <string name="pockets_picker_empty">Create a pocket first</string>
+
+    <!-- Set budget sheet -->
+    <string name="set_budget_title">Set budget</string>
+    <string name="set_budget_subtitle">%1$s · %2$s</string>
+    <string name="set_budget_label">Monthly budget</string>
+    <string name="set_budget_spent_so_far">Spent so far:</string>
+    <string name="set_budget_remaining">Remaining: %1$s</string>
+    <string name="set_budget_over_by">Over by: %1$s</string>
+    <string name="set_budget_notify_title">Notify me</string>
+    <string name="set_budget_at_80">At 80%%</string>
+    <string name="set_budget_at_100">At 100%%</string>
+    <string name="set_budget_warning">Warning</string>
+    <string name="set_budget_critical">Critical</string>
+    <string name="set_budget_almost_full">Almost full (%1$s)</string>
+    <string name="set_budget_over_limit">Over limit alert</string>
+    <string name="set_budget_save">Save budget</string>
+
+    <!-- Pocket detail -->
+    <string name="pockets_spent_label">Spent</string>
+    <string name="pockets_edit_budget">Edit Budget</string>
+    <string name="pockets_transactions">Transactions</string>
+    <string name="pockets_transactions_empty_title">No transactions yet</string>
+    <string name="pockets_transactions_empty_body">Transactions in this pocket will appear here</string>
+</resources>

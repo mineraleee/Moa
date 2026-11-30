@@ -51,7 +51,6 @@ import com.example.moa.core.ui.PocketCard
 import com.example.moa.core.ui.TransactionListCard
 import com.example.moa.core.ui.message
 import com.example.moa.feature.home.component.CardCarousel
-import com.example.moa.feature.home.component.EditBudgetDialog
 import com.example.moa.feature.home.component.MonthlyBudgetCard
 import com.example.moa.feature.home.component.MovePocketSheet
 import com.example.moa.feature.home.component.WeeklySpendingCard
@@ -63,6 +62,7 @@ import java.time.ZoneOffset
 fun HomeScreen(
     onAddCardClick: () -> Unit,
     onSeeAllPocketsClick: () -> Unit,
+    onPocketClick: (pocketId: String) -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -79,15 +79,13 @@ fun HomeScreen(
             onAddCardClick = onAddCardClick,
             onCardSelected = viewModel::onCardSelected,
             onSeeAllPocketsClick = onSeeAllPocketsClick,
-            onPocketClick = viewModel::onPocketClick,
+            onPocketClick = onPocketClick,
             onDaySelected = viewModel::onDaySelected,
             onSeeAllTransactionsClick = { /* TODO: transaction list */ },
             onTransactionClick = viewModel::onTransactionClick,
             onDismissActionError = viewModel::onDismissActionError,
             onMoveToPocket = viewModel::onMoveToPocket,
             onMoveDismiss = viewModel::onMoveDismiss,
-            onBudgetSave = viewModel::onBudgetSave,
-            onBudgetDismiss = viewModel::onBudgetDismiss,
         ),
     )
 }
@@ -100,15 +98,13 @@ data class HomeActions(
     val onAddCardClick: () -> Unit = {},
     val onCardSelected: (String) -> Unit = {},
     val onSeeAllPocketsClick: () -> Unit = {},
-    val onPocketClick: (Pocket) -> Unit = {},
+    val onPocketClick: (pocketId: String) -> Unit = {},
     val onDaySelected: (Int) -> Unit = {},
     val onSeeAllTransactionsClick: () -> Unit = {},
     val onTransactionClick: (Transaction) -> Unit = {},
     val onDismissActionError: () -> Unit = {},
     val onMoveToPocket: (String) -> Unit = {},
     val onMoveDismiss: () -> Unit = {},
-    val onBudgetSave: (Long) -> Unit = {},
-    val onBudgetDismiss: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -153,14 +149,6 @@ fun HomeContent(
             isSaving = uiState.isSaving,
             onPocketSelected = actions.onMoveToPocket,
             onDismiss = actions.onMoveDismiss,
-        )
-    }
-    uiState.editingPocket?.let { pocket ->
-        EditBudgetDialog(
-            pocket = pocket,
-            isSaving = uiState.isSaving,
-            onSave = actions.onBudgetSave,
-            onDismiss = actions.onBudgetDismiss,
         )
     }
 }
@@ -342,7 +330,7 @@ private fun HomeHeader(
 @Composable
 private fun PocketGrid(
     pockets: List<Pocket>,
-    onPocketClick: (Pocket) -> Unit,
+    onPocketClick: (pocketId: String) -> Unit,
 ) {
     val gap = MoaTheme.spacing.md
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -351,7 +339,7 @@ private fun PocketGrid(
                 row.forEach { pocket ->
                     PocketCard(
                         pocket = pocket,
-                        onClick = { onPocketClick(pocket) },
+                        onClick = { onPocketClick(pocket.id) },
                         modifier = Modifier.weight(1f),
                     )
                 }
