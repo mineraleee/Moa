@@ -13,8 +13,11 @@ import com.example.moa.core.util.SeoulZone
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -61,6 +64,11 @@ data class PocketDetailUiState(
         }
 }
 
+sealed interface MoveFeedback {
+    data class Success(val toPocketName: String) : MoveFeedback
+    data object Failure : MoveFeedback
+}
+
 class PocketDetailViewModel(
     private val pocketId: String,
     private val pocketRepository: PocketRepository = AppContainer.pocketRepository,
@@ -69,6 +77,10 @@ class PocketDetailViewModel(
 
     private val _uiState = MutableStateFlow(PocketDetailUiState())
     val uiState: StateFlow<PocketDetailUiState> = _uiState.asStateFlow()
+
+    /** One-off results of "Move to pocket", shown as a snackbar. */
+    private val _moveFeedback = MutableSharedFlow<MoveFeedback>()
+    val moveFeedback: SharedFlow<MoveFeedback> = _moveFeedback.asSharedFlow()
 
     private var loadJob: Job? = null
 
@@ -138,14 +150,20 @@ class PocketDetailViewModel(
             return
         }
         viewModelScope.launch {
+            val toPocketName = _uiState.value.pockets.firstOrNull { it.id == toPocketId }?.name.orEmpty()
             _uiState.update { it.copy(isSaving = true) }
             transactionRepository.moveTransaction(transaction.id, toPocketId)
                 .onSuccess {
                     _uiState.update { it.copy(movingTransaction = null) }
+                    _moveFeedback.emit(MoveFeedback.Success(toPocketName))
                     // Pocket totals change on the server → reload.
                     loadData(asLoadError = false)
                 }
-                .onFailure { e -> _uiState.update { it.copy(actionError = e.apiError) } }
+                .onFailure {
+                    // The snackbar replaces the inline error for moves.
+                    _uiState.update { it.copy(movingTransaction = null) }
+                    _moveFeedback.emit(MoveFeedback.Failure)
+                }
             _uiState.update { it.copy(isSaving = false) }
         }
     }
