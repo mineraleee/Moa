@@ -1,55 +1,179 @@
-# Moa
-A Smart Personal Finance &amp; Pocket Budgeting App
+<div align="center">
+  <h1>Moa</h1>
+  <p><strong>A Smart Personal Finance &amp; Pocket Budgeting App</strong></p>
+  <p><em>Project for the Mobile App Development course</em></p>
+  <br>
+  <img src="docs/moa.jpeg" alt="Moa home screen: spending per card, monthly budget and pockets" width="220">
+</div>
 
-Android app (Kotlin + Jetpack Compose) in [`frontend/`](frontend). It talks to **moa-backend** (separate repo).
+<br>
 
-## How to run
+Moa connects to your bank accounts and cards, sorts every payment into a *pocket* (Food, Transport,
+Shopping, Fun, …), and tells you when a pocket is close to its monthly budget.
 
-### 1. Firebase (once)
-Use the **same Firebase project** as the backend's `serviceAccountKey.json`.
+---
 
-1. Firebase Console → **Authentication → Sign-in method** → enable **Email/Password**.
-2. **Project settings → Add app → Android**, package name `com.example.moa` (SHA-1 not needed).
-3. Download `google-services.json` and put it in `frontend/app/google-services.json`.
-   It is git-ignored: share it privately, never commit it.
+## Features
 
-### 2. Backend
-Set it up as described in the moa-backend README (`serviceAccountKey.json`, `.env`). Make sure
-**`FIREBASE_WEB_API_KEY`** is set (Project settings → General → *Web API Key*), otherwise sign up / log in return 500.
+- **Onboarding & account**: sign up, log in, forgot password (6-digit reset code). The session is stored
+  encrypted with an Android Keystore key.
+- **Connect your bank**: choose from 22 Korean banks and connect several accounts or cards.
+- **Home dashboard**: spending per card, the monthly budget with daily average and days left, a weekly
+  spending chart and recent transactions.
+- **Pockets**: payments are sorted into pockets automatically. If you move a payment to another pocket,
+  Moa sends that shop's future payments to the new pocket too.
+- **Budgets**: set a monthly budget per pocket. The month picker also shows past months' spending.
+- **All transactions**: grouped by day, with a pocket filter and pull-to-refresh.
+- **Notifications**: an in-app list with an unread badge, plus push notifications for new payments and
+  for pockets that reach 80% or 100% of their budget.
+- **Currency**: compares KRW exchange rates from official central bank sources.
+- **Profile**: your connected accounts, with disconnect.
 
-Then start it (in the backend repo folder, PowerShell):
-```powershell
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-.\gradlew.bat run
+## Tech stack
+
+| Area | Used |
+|---|---|
+| Language / UI | Kotlin 2.3, Jetpack Compose, Material 3 |
+| Navigation | Navigation Compose with type-safe routes |
+| Networking | Retrofit 3, OkHttp, kotlinx.serialization |
+| Images | Coil 3 (SVG illustrations) |
+| Push | Firebase Cloud Messaging |
+| Security | Android Keystore (AES-256-GCM) for the session |
+| Build | Android Gradle Plugin 9, min SDK 34, target SDK 36 |
+
+The backend is a separate repository: [ava-builds/moa-backend](https://github.com/ava-builds/moa-backend).
+It is **already deployed**, so you don't need to run it.
+
+---
+
+## Getting started
+
+### 1. Requirements
+
+- [Android Studio](https://developer.android.com/studio) (latest stable).
+- An Android phone or emulator running **Android 14 (API 34) or newer**.
+
+### 2. Get the code
+
+```bash
+git clone https://github.com/mineraleee/Moa.git
 ```
-Check: `http://localhost:8080/health` → `{"status":"ok"}`
 
-### 3. Phone over USB
-Forward the phone's port 8080 to the laptop (the app calls `http://127.0.0.1:8080/`):
-```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8080 tcp:8080
+### 3. Add `google-services.json`
+
+The app uses Firebase for push notifications and won't build without this file.
+
+1. Ask a team member for **`google-services.json`**.
+2. Put it at **`frontend/app/google-services.json`**.
+
+> This file is git-ignored. Never commit it, because the repository is public.
+
+### 4. Open and run
+
+1. In Android Studio, open the **`frontend/`** folder, not the repository root.
+2. Wait for **Gradle Sync** to finish.
+3. Pick your phone or emulator, then press **Run ▶**.
+
+The app is already set up to use the deployed backend (`moa.apiBaseUrl` in
+[`frontend/gradle.properties`](frontend/gradle.properties)).
+
+> **First request is slow:** the backend runs on a free server that goes to sleep when nobody uses it.
+> The first request after that can take up to ~1 minute. If you see a connection error, wait a moment and
+> pull down to refresh.
+
+### 5. Try it
+
+1. **Sign up** with any email and a password of at least 6 characters.
+2. **Connect a bank** with a demo account. Both use the same username and password:
+
+   | Bank | Account | Username | Password |
+   |---|---|---|---|
+   | KB국민은행 (KB Kookmin Bank) | KB Check Card, with sample payments | `minji.demo` | `demo1234` |
+   | 신한은행 (Shinhan Bank) | Shinhan Savings, bank account | `minji.demo` | `demo1234` |
+
+   Connect one, then use **Add card** on Home to connect the other.
+
+3. Allow notifications when asked, so you get payment and budget alerts.
+4. Open **Pockets**, set a budget, and move a payment to another pocket to see the app learn.
+
+### Forgot password
+
+No email is sent. The 6-digit reset code is written to the **backend's server log**, and is valid for
+10 minutes. So, we as developer can read it from the log and give it to you.
+
+---
+
+## Project structure
+
 ```
-Test from the phone: open Chrome → `http://localhost:8080/health` → `{"status":"ok"}` means it's connected.
+Moa/
+├── docs/                     # Screenshots
+├── ui/                       # Design references
+└── frontend/                 # Android Studio project (open this folder)
+    └── app/src/main/
+        ├── assets/           # SVG illustrations (onboarding, pockets)
+        ├── res/              # Strings, icons (vector drawables), fonts, themes
+        └── java/com/example/moa/
+            ├── MainActivity.kt
+            ├── MoaApplication.kt      # Starts the DI container and the notification channel
+            ├── ui/                    # MoaApp: scaffold, bottom bar, session handling
+            ├── navigation/            # MoaNavHost and the bottom-bar tabs
+            ├── core/
+            │   ├── designsystem/      # Theme (colors, type, spacing, shapes) and shared components
+            │   ├── ui/                # Shared UI helpers (error text, budget sheet, pocket visuals)
+            │   ├── model/             # Domain models used by the UI
+            │   ├── network/           # Retrofit APIs, DTOs, error handling, auth interceptors
+            │   ├── data/              # Repositories, mappers, encrypted session store
+            │   ├── push/              # FCM service, token handling, notifications
+            │   ├── di/                # AppContainer (manual dependency injection)
+            │   └── util/              # Formatting, time zone
+            └── feature/               # One folder per screen or flow
+                ├── onboarding/
+                ├── auth/              # login, register, forgot password
+                ├── bank/              # connect bank
+                ├── home/
+                ├── pockets/           # Pockets tab + pocket detail
+                ├── transactions/      # All transactions
+                ├── notifications/
+                ├── currency/
+                └── profile/
+```
 
-> `adb reverse` is lost whenever the cable is unplugged, the phone restarts or adb restarts.
-> If the app suddenly can't connect, run the command again.
+Each feature follows the same pattern:
 
-### 3b. …or an emulator
-Start the emulator first, then use **one** of these:
+```
+Screen (Compose) → ViewModel (StateFlow UI state) → Repository → Retrofit API → moa-backend
+```
 
-- **Same as a phone (simplest):** run the `adb reverse tcp:8080 tcp:8080` command above while the emulator is running.
-  No other change needed. Run it again after restarting the emulator.
-- **Without `adb reverse`:** the emulator reaches the laptop at `10.0.2.2`. Add this to
-  `frontend/gradle.properties`, then Sync Gradle:
-  ```properties
-  moa.apiBaseUrl=http://10.0.2.2:8080/
-  ```
-  Remove the line again before testing on a real phone.
+- **Screens** only draw UI state and pass user actions to the ViewModel.
+- **Repositories** return `Result<T>` and turn network DTOs into domain models, so screens never see JSON.
+- An expired login token is refreshed automatically. If that fails, the app returns to the Login screen.
 
-Test: open Chrome in the emulator → `http://localhost:8080/health` (with `adb reverse`) or
-`http://10.0.2.2:8080/health` (without) → `{"status":"ok"}`.
+---
 
-### 4. App
-Open the **`frontend/`** folder in Android Studio (not the repo root) → **Sync Gradle** → pick your phone or emulator → **Run ▶**.
+## Developer notes
 
-To use a deployed backend instead of the laptop, set `moa.apiBaseUrl=https://<your-backend>/` in `frontend/gradle.properties`.
+<details>
+<summary><b>Use a local backend instead of the deployed one</b></summary>
+
+1. Run moa-backend on your laptop as described in its README (`http://localhost:8080`).
+2. In `frontend/gradle.properties`, change the URL. Keep the trailing `/`.
+   - **Phone over USB:** `moa.apiBaseUrl=http://127.0.0.1:8080/`, then run
+     `adb reverse tcp:8080 tcp:8080`. Run it again whenever the cable is unplugged.
+   - **Emulator:** `moa.apiBaseUrl=http://10.0.2.2:8080/`
+3. Sync Gradle and run the app again.
+
+Plain `http://` is only allowed for `127.0.0.1`, `localhost` and `10.0.2.2`. Any other server must use `https://`.
+
+</details>
+
+---
+
+## Team
+
+| Name | GitHub |
+|---|---|
+| Aliya Rizqiningrum Salamun | [@aliyars](https://github.com/aliyars) |
+| Najwa Kahani Fatima | [@najwakahanifatima](https://github.com/najwakahanifatima) |
+| Heleni Gratia Tampubolon | [@mineraleee](https://github.com/mineraleee) |
+| 에이데다소이 | [@ava-builds](https://github.com/ava-builds) |
