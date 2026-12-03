@@ -66,8 +66,6 @@ The app uses Firebase for push notifications and won't build without this file.
 1. Ask a team member for **`google-services.json`**.
 2. Put it at **`frontend/app/google-services.json`**.
 
-> This file is git-ignored. Never commit it, because the repository is public.
-
 ### 4. Open and run
 
 1. In Android Studio, open the **`frontend/`** folder, not the repository root.
@@ -177,3 +175,5 @@ Plain `http://` is only allowed for `127.0.0.1`, `localhost` and `10.0.2.2`. Any
 | Najwa Kahani Fatima | [@najwakahanifatima](https://github.com/najwakahanifatima) |
 | Heleni Gratia Tampubolon | [@mineraleee](https://github.com/mineraleee) |
 | 에이데다소이 | [@ava-builds](https://github.com/ava-builds) |
+
+Thank you ~
