@@ -2,6 +2,7 @@ package com.example.moa.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.moa.core.data.NotificationReadStore
 import com.example.moa.core.data.repository.AuthRepository
 import com.example.moa.core.data.repository.BankRepository
 import com.example.moa.core.data.repository.PocketRepository
@@ -14,12 +15,19 @@ import com.example.moa.core.model.Transaction
 import com.example.moa.core.network.ApiError
 import com.example.moa.core.network.apiError
 import com.example.moa.core.util.SeoulZone
+import com.example.moa.feature.notifications.buildNotifications
+import com.example.moa.feature.notifications.isUnread
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -127,10 +135,19 @@ class HomeViewModel(
     private val bankRepository: BankRepository = AppContainer.bankRepository,
     private val pocketRepository: PocketRepository = AppContainer.pocketRepository,
     private val transactionRepository: TransactionRepository = AppContainer.transactionRepository,
+    notificationReadStore: NotificationReadStore = AppContainer.notificationReadStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState(userName = authRepository.currentUser?.name?.takeIf { it.isNotBlank() }))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    /** Badge on the bell: notifications (built from the data Home already loads) newer than the last read time. */
+    val unreadNotificationCount: StateFlow<Int> = combine(
+        notificationReadStore.lastReadFlow,
+        _uiState.map { Triple(it.pockets, it.transactions, it.today) }.distinctUntilChanged(),
+    ) { lastRead, (pockets, transactions, today) ->
+        buildNotifications(pockets, transactions, today).count { it.isUnread(lastRead) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private var loadJob: Job? = null
 

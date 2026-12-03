@@ -18,6 +18,8 @@ import com.example.moa.feature.bank.navigation.navigateToConnectBank
 import com.example.moa.feature.currency.navigation.currencyScreen
 import com.example.moa.feature.home.navigation.HomeRoute
 import com.example.moa.feature.home.navigation.homeScreen
+import com.example.moa.feature.notifications.navigation.navigateToNotifications
+import com.example.moa.feature.notifications.navigation.notificationsScreen
 import com.example.moa.feature.onboarding.navigation.OnboardingRoute
 import com.example.moa.feature.onboarding.navigation.onboardingScreen
 import com.example.moa.feature.pockets.detail.navigation.navigateToPocketDetail
@@ -76,8 +78,10 @@ fun MoaNavHost(
             onSeeAllPocketsClick = { navController.navigateToBottomNavTab(BottomNavTab.POCKETS) },
             onPocketClick = { pocketId -> navController.navigateToPocketDetail(pocketId) },
             onSeeAllTransactionsClick = { navController.navigateToTransactions() },
+            onNotificationsClick = { navController.navigateToNotifications() },
         )
         transactionsScreen(onBackClick = { navController.popBackStack() })
+        notificationsScreen(onBackClick = { navController.popBackStack() })
         pocketsScreen(onPocketClick = { navController.navigateToPocketDetail(it.id) })
         pocketDetailScreen(onBackClick = { navController.popBackStack() })
         currencyScreen()

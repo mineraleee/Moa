@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,19 +66,22 @@ fun HomeScreen(
     onSeeAllPocketsClick: () -> Unit,
     onPocketClick: (pocketId: String) -> Unit,
     onSeeAllTransactionsClick: () -> Unit,
+    onNotificationsClick: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val unreadNotificationCount by viewModel.unreadNotificationCount.collectAsStateWithLifecycle()
 
     // Runs each time Home becomes visible (e.g. back from Connect Bank) → fresh data.
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
 
     HomeContent(
         uiState = uiState,
+        unreadNotificationCount = unreadNotificationCount,
         actions = HomeActions(
             onRefresh = viewModel::onRefresh,
             onRetry = viewModel::onRetry,
-            onNotificationsClick = { /* TODO: notifications */ },
+            onNotificationsClick = onNotificationsClick,
             onAddCardClick = onAddCardClick,
             onCardSelected = viewModel::onCardSelected,
             onSeeAllPocketsClick = onSeeAllPocketsClick,
@@ -113,6 +118,7 @@ data class HomeActions(
 fun HomeContent(
     uiState: HomeUiState,
     actions: HomeActions,
+    unreadNotificationCount: Int = 0,
 ) {
     val colors = MoaTheme.colors
 
@@ -138,7 +144,7 @@ fun HomeContent(
                 onRefresh = actions.onRefresh,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                HomeBody(uiState = uiState, actions = actions)
+                HomeBody(uiState = uiState, actions = actions, unreadNotificationCount = unreadNotificationCount)
             }
         }
     }
@@ -158,6 +164,7 @@ fun HomeContent(
 private fun HomeBody(
     uiState: HomeUiState,
     actions: HomeActions,
+    unreadNotificationCount: Int,
 ) {
     val colors = MoaTheme.colors
     val spacing = MoaTheme.spacing
@@ -183,6 +190,7 @@ private fun HomeBody(
                 HomeHeader(
                     name = uiState.userName,
                     initial = uiState.userInitial,
+                    unreadNotificationCount = unreadNotificationCount,
                     onNotificationsClick = actions.onNotificationsClick,
                     modifier = Modifier.padding(start = spacing.screenHorizontal, end = spacing.xs, top = spacing.md),
                 )
@@ -293,6 +301,7 @@ private fun HomeLoadError(
 private fun HomeHeader(
     name: String?,
     initial: String,
+    unreadNotificationCount: Int,
     onNotificationsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -317,12 +326,22 @@ private fun HomeHeader(
             )
         }
         IconButton(onClick = onNotificationsClick) {
-            Icon(
-                painter = painterResource(R.drawable.ic_bell),
-                contentDescription = stringResource(R.string.cd_notifications),
-                tint = colors.textPrimary,
-                modifier = Modifier.size(MoaTheme.sizes.iconMedium + 2.dp),
-            )
+            BadgedBox(
+                badge = {
+                    if (unreadNotificationCount > 0) {
+                        Badge(containerColor = colors.statusOverLimit, contentColor = colors.surface) {
+                            Text(if (unreadNotificationCount > 9) "9+" else unreadNotificationCount.toString())
+                        }
+                    }
+                },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_bell),
+                    contentDescription = stringResource(R.string.cd_notifications),
+                    tint = colors.textPrimary,
+                    modifier = Modifier.size(MoaTheme.sizes.iconMedium + 2.dp),
+                )
+            }
         }
     }
 }
@@ -373,6 +392,7 @@ private fun HomeContentPreview() {
                 selectedCardId = "acc_002",
             ),
             actions = HomeActions(),
+            unreadNotificationCount = 3,
         )
     }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_mark_all_read">Mark all read</string>
+    <string name="notifications_filter_all">All</string>
+    <string name="notifications_filter_budget">Budget</string>
+    <string name="notifications_filter_transactions">Transactions</string>
+    <string name="notifications_today">TODAY</string>
+    <string name="notifications_earlier">EARLIER</string>
+    <string name="notifications_empty_title">All caught up</string>
+    <string name="notifications_empty_body">You don\'t have any notifications right now.</string>
+    <string name="cd_notifications_unread">Unread</string>
+
+    <!-- Notification types. %n$s values are drawn bold in code (NotificationCard). -->
+    <string name="notification_budget_warning_title">Budget almost reached</string>
+    <string name="notification_budget_warning_body">%1$s is at %2$s. %3$s left this month.</string>
+    <string name="notification_budget_over_title">Over budget</string>
+    <string name="notification_budget_over_body">%1$s passed its %2$s budget by %3$s.</string>
+    <string name="notification_transaction_title">%1$s – %2$s</string>
+    <string name="notification_transaction_body">Auto-assigned to %1$s.</string>
+    <string name="notification_wrong_pocket_move">Wrong pocket? Move</string>
+    <string name="notification_percent">%1$d%%</string>
+
+    <!-- Timestamps -->
+    <string name="notifications_time_yesterday">Yesterday</string>
+</resources>

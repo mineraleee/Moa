@@ -13,6 +13,7 @@ fun NavGraphBuilder.homeScreen(
     onSeeAllPocketsClick: () -> Unit,
     onPocketClick: (pocketId: String) -> Unit,
     onSeeAllTransactionsClick: () -> Unit,
+    onNotificationsClick: () -> Unit = {},
 ) {
     composable<HomeRoute> {
         HomeScreen(
@@ -20,6 +21,7 @@ fun NavGraphBuilder.homeScreen(
             onSeeAllPocketsClick = onSeeAllPocketsClick,
             onPocketClick = onPocketClick,
             onSeeAllTransactionsClick = onSeeAllTransactionsClick,
+            onNotificationsClick = onNotificationsClick,
         )
     }
 }

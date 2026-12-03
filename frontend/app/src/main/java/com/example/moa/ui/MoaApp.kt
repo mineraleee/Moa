@@ -19,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.moa.core.designsystem.component.MoaNavigationBar
 import com.example.moa.core.designsystem.component.MoaNavigationBarItem
 import com.example.moa.core.designsystem.theme.MoaTheme
+import com.example.moa.feature.notifications.navigation.NotificationsRoute
 import com.example.moa.feature.pockets.detail.navigation.PocketDetailRoute
 import com.example.moa.feature.transactions.navigation.TransactionsRoute
 import com.example.moa.navigation.MoaNavHost
@@ -80,11 +81,11 @@ fun MoaApp(navController: NavHostController = rememberNavController()) {
 private fun NavDestination?.isInTab(tab: BottomNavTab): Boolean {
     if (this?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true) return true
     // Sub-pages that are top-level destinations but belong to a tab: keep the bottom bar
-    // visible and that tab highlighted (Pocket Detail → Pockets, All Transactions → Home).
-    val subPage = when (tab) {
-        BottomNavTab.POCKETS -> PocketDetailRoute::class
-        BottomNavTab.HOME -> TransactionsRoute::class
+    // visible and that tab highlighted (Pocket Detail → Pockets, All Transactions / Notifications → Home).
+    val subPages = when (tab) {
+        BottomNavTab.POCKETS -> listOf(PocketDetailRoute::class)
+        BottomNavTab.HOME -> listOf(TransactionsRoute::class, NotificationsRoute::class)
         else -> return false
     }
-    return this?.hierarchy?.any { it.hasRoute(subPage) } == true
+    return this?.hierarchy?.any { destination -> subPages.any { destination.hasRoute(it) } } == true
 }
