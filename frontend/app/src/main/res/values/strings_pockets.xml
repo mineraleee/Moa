@@ -59,4 +59,6 @@
     <string name="pockets_transactions">Transactions</string>
     <string name="pockets_transactions_empty_title">No transactions yet</string>
     <string name="pockets_transactions_empty_body">Transactions in this pocket will appear here</string>
+    <string name="pocket_detail_moved_to">Moved to %1$s</string>
+    <string name="pocket_detail_move_failed">Couldn\'t move. Try again.</string>
 </resources>

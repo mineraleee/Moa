@@ -18,13 +18,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +52,7 @@ import com.example.moa.core.ui.message
 import com.example.moa.feature.home.component.MovePocketSheet
 import com.example.moa.feature.pockets.component.PocketsSectionHeader
 import com.example.moa.feature.pockets.detail.component.PocketBudgetCard
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
@@ -62,8 +68,26 @@ fun PocketDetailScreen(
     // Runs each time the screen becomes visible → fresh data.
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(viewModel.moveFeedback) {
+        viewModel.moveFeedback.collect { feedback ->
+            val message = when (feedback) {
+                is MoveFeedback.Success -> context.getString(R.string.pocket_detail_moved_to, feedback.toPocketName)
+                MoveFeedback.Failure -> context.getString(R.string.pocket_detail_move_failed)
+            }
+            scope.launch {
+                // A newer result replaces the one still on screen.
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(message)
+            }
+        }
+    }
+
     PocketDetailContent(
         uiState = uiState,
+        snackbarHostState = snackbarHostState,
         actions = PocketDetailActions(
             onBackClick = onBackClick,
             onRefresh = viewModel::onRefresh,
@@ -98,42 +122,52 @@ data class PocketDetailActions(
 fun PocketDetailContent(
     uiState: PocketDetailUiState,
     actions: PocketDetailActions,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val colors = MoaTheme.colors
     val pocket = uiState.pocket
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(colors.backgroundBlush),
-    ) {
-        MoaTopBar(
-            title = pocket?.name.orEmpty(),
-            subtitle = uiState.monthYearLabel,
-            onBackClick = actions.onBackClick,
-        )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                uiState.isLoading && !uiState.hasData -> CircularProgressIndicator(
-                    color = colors.primary,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(colors.backgroundBlush),
+        ) {
+            MoaTopBar(
+                title = pocket?.name.orEmpty(),
+                subtitle = uiState.monthYearLabel,
+                onBackClick = actions.onBackClick,
+            )
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    uiState.isLoading && !uiState.hasData -> CircularProgressIndicator(
+                        color = colors.primary,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
 
-                uiState.loadError != null && !uiState.hasData -> PocketDetailLoadError(
-                    error = uiState.loadError,
-                    onRetry = actions.onRetry,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                    uiState.loadError != null && !uiState.hasData -> PocketDetailLoadError(
+                        error = uiState.loadError,
+                        onRetry = actions.onRetry,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
 
-                else -> PullToRefreshBox(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = actions.onRefresh,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    PocketDetailBody(uiState = uiState, actions = actions)
+                    else -> PullToRefreshBox(
+                        isRefreshing = uiState.isRefreshing,
+                        onRefresh = actions.onRefresh,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        PocketDetailBody(uiState = uiState, actions = actions)
+                    }
                 }
             }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(MoaTheme.spacing.md),
+        )
     }
 
     uiState.movingTransaction?.let { transaction ->

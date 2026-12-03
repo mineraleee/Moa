@@ -119,8 +119,12 @@ private fun NavHostController.navigateToMain() {
  */
 fun NavHostController.navigateToBottomNavTab(tab: BottomNavTab) {
     navigate(tab.route) {
-        popUpTo<HomeRoute> { saveState = true }
+        // Pop everything above Home (including other tabs' sub-screens)
+        popUpTo<HomeRoute> {
+            inclusive = false
+            saveState = false // don't save sub-screen state
+        }
         launchSingleTop = true
-        restoreState = true
+        restoreState = false // always land on the tab's root screen
     }
 }
