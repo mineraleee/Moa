@@ -6,6 +6,7 @@ import com.example.moa.core.model.BankAccount
 import com.example.moa.core.model.BankAccountType
 import com.example.moa.core.model.Currency
 import com.example.moa.core.model.ExchangeRate
+import com.example.moa.core.model.MonthlySpending
 import com.example.moa.core.model.Pocket
 import com.example.moa.core.model.RateSource
 import com.example.moa.core.model.PocketCategory
@@ -16,15 +17,25 @@ import com.example.moa.core.network.model.NetworkBank
 import com.example.moa.core.network.model.NetworkBankAccount
 import com.example.moa.core.network.model.NetworkCurrency
 import com.example.moa.core.network.model.NetworkExchangeRate
+import com.example.moa.core.network.model.NetworkMonthlySummary
 import com.example.moa.core.network.model.NetworkPocket
 import com.example.moa.core.network.model.NetworkProfile
 import com.example.moa.core.network.model.NetworkTransaction
 import com.example.moa.core.network.model.NetworkUser
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.YearMonth
 import java.time.format.DateTimeParseException
 
 //Network DTO → domain model. The UI only ever sees domain models.
+
+fun NetworkMonthlySummary.toDomain() = MonthlySpending(
+    month = YearMonth.parse(month),
+    totalSpent = totalSpent,
+    transactionCount = transactionCount,
+    spentByPocket = pockets.associate { it.pocketId to it.spent },
+    percentOfTotalByPocket = pockets.associate { it.pocketId to it.percentOfTotal },
+)
 
 fun NetworkPocket.toDomain() = Pocket(
     id = id,

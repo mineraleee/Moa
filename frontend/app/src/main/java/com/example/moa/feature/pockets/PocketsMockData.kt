@@ -1,8 +1,10 @@
 package com.example.moa.feature.pockets
 
 import com.example.moa.core.data.repository.PocketRepository
+import com.example.moa.core.model.MonthlySpending
 import com.example.moa.core.model.Pocket
 import com.example.moa.core.model.PocketCategory
+import java.time.YearMonth
 
 /** Sample pockets for `@Preview`s and for running the tab before the backend is reachable. */
 object PocketsMockData {
@@ -38,5 +40,21 @@ class FakePocketRepository(
         val updated = current.copy(name = name ?: current.name, budget = budget ?: current.budget)
         pockets = pockets.map { if (it.id == pocketId) updated else it }
         return Result.success(updated)
+    }
+
+    /** Past months: 60% of today's numbers, so the month picker shows something different. */
+    override suspend fun getMonthlySpending(month: YearMonth): Result<MonthlySpending> {
+        failure?.let { return Result.failure(it) }
+        val spent = pockets.associate { it.id to it.spent * 6 / 10 }
+        val total = spent.values.sum()
+        return Result.success(
+            MonthlySpending(
+                month = month,
+                totalSpent = total,
+                transactionCount = pockets.size * 3,
+                spentByPocket = spent,
+                percentOfTotalByPocket = spent.mapValues { (_, s) -> if (total == 0L) 0 else (s * 100 / total).toInt() },
+            )
+        )
     }
 }

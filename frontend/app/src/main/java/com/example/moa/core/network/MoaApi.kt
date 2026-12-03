@@ -11,6 +11,7 @@ import com.example.moa.core.network.model.NetworkBank
 import com.example.moa.core.network.model.NetworkBankAccount
 import com.example.moa.core.network.model.NetworkCurrency
 import com.example.moa.core.network.model.NetworkExchangeRate
+import com.example.moa.core.network.model.NetworkMonthlySummary
 import com.example.moa.core.network.model.NetworkRateProvider
 import com.example.moa.core.network.model.NetworkPocket
 import com.example.moa.core.network.model.NetworkProfile
@@ -88,6 +89,10 @@ interface MoaApi {
     /** Rename a pocket and/or change its monthly budget. */
     @PATCH("pockets/{id}")
     suspend fun updatePocket(@Path("id") pocketId: String, @Body body: UpdatePocketRequest): NetworkPocket
+
+    /** Spending per pocket for one month ("2026-11"), counted from that month's payments. */
+    @GET("summary")
+    suspend fun getSummary(@Query("month") month: String): NetworkMonthlySummary
 
     // ---- Transactions ----
 

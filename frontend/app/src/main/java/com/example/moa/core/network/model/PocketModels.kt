@@ -26,3 +26,20 @@ data class UpdatePocketRequest(
     val name: String? = null,
     val budget: Long? = null,
 )
+
+/** GET /summary?month=2026-11: spending per pocket for one month, counted from that month's payments. */
+@Serializable
+data class NetworkMonthlySummary(
+    val month: String,
+    val totalSpent: Long,
+    val transactionCount: Int,
+    val pockets: List<NetworkPocketSummary>,
+)
+
+/** `budget` / `percentOfBudget` are left out on purpose: the backend only knows today's budget. */
+@Serializable
+data class NetworkPocketSummary(
+    val pocketId: String,
+    val spent: Long,
+    val percentOfTotal: Int,
+)
