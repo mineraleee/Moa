@@ -196,8 +196,8 @@ private fun MoaTextFieldPreview() {
                 value = "",
                 onValueChange = {},
                 label = "Password",
-                placeholder = "At least 8 characters",
-                supportingText = "Use 8 or more characters",
+                placeholder = "At least 6 characters",
+                supportingText = "Use 6 or more characters",
             )
         }
     }

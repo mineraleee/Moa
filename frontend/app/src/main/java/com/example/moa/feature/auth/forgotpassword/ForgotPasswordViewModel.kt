@@ -38,8 +38,7 @@ data class ForgotPasswordUiState(
 ) {
     val isEmailValid: Boolean get() = Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
     val isCodeValid: Boolean get() = code.length == CODE_LENGTH
-    /** Same rule as sign up: "Use 8 or more characters." */
-    val isPasswordValid: Boolean get() = newPassword.length >= 8 && newPassword.any(Char::isDigit)
+    val isPasswordValid: Boolean get() = newPassword.length >= 6
 
     val isEmailError: Boolean get() = showErrors && !isEmailValid
     val isCodeError: Boolean get() = showErrors && !isCodeValid

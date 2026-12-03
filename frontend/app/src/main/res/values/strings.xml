@@ -39,8 +39,8 @@
     <string name="register_title">Create Your Account!</string>
     <string name="register_subtitle">It takes less than a minute. Your bank comes next.</string>
     <string name="register_subtitle_emphasis">Your bank comes next.</string>
-    <string name="register_password_placeholder">At least 8 characters</string>
-    <string name="register_password_hint">Use 8 or more characters.</string>
+    <string name="register_password_placeholder">At least 6 characters</string>
+    <string name="register_password_hint">Use 6 or more characters.</string>
     <string name="register_terms">By continuing, you agree to our Terms and Privacy Policy.</string>
     <string name="register_terms_link">Terms</string>
     <string name="register_privacy_link">Privacy Policy</string>
