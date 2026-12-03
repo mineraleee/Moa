@@ -18,6 +18,10 @@ import com.example.moa.core.data.session.SessionStore
 import com.example.moa.core.network.AuthApi
 import com.example.moa.core.network.MoaApi
 import com.example.moa.core.network.NetworkModule
+import com.example.moa.core.data.repository.NetworkPushRepository
+import com.example.moa.core.data.repository.PushRepository
+import com.example.moa.core.push.FirebasePushTokenProvider
+import com.example.moa.core.push.PushTokenProvider
 
 //Minimal manual dependency container (no Hilt yet).
 //Call [init] once from Application.onCreate; everything else is created lazily, once.
@@ -34,7 +38,14 @@ object AppContainer {
 
     private val moaApi: MoaApi by lazy { NetworkModule.createMoaApi(sessionStore, authApi) }
 
-    val authRepository: AuthRepository by lazy { NetworkAuthRepository(authApi, moaApi, sessionStore) }
+    /** Shared with MoaMessagingService, which stores the token FCM hands out. */
+    val pushTokenProvider: PushTokenProvider by lazy { FirebasePushTokenProvider(appContext) }
+
+    val pushRepository: PushRepository by lazy { NetworkPushRepository(moaApi, pushTokenProvider, sessionStore) }
+
+    val authRepository: AuthRepository by lazy {
+        NetworkAuthRepository(authApi, moaApi, sessionStore, pushTokenProvider)
+    }
 
     val profileRepository: ProfileRepository by lazy { NetworkProfileRepository(moaApi) }
 

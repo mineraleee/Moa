@@ -7,8 +7,10 @@
     <cloud-backup>
         <!-- Encrypted login session: its Android Keystore key can't be backed up, so never back it up. -->
         <exclude domain="sharedpref" path="moa_session_v2.xml" />
+        <exclude domain="sharedpref" path="moa_push.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="moa_session_v2.xml" />
+        <exclude domain="sharedpref" path="moa_push.xml" />
     </device-transfer>
 </data-extraction-rules>

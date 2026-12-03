@@ -1,5 +1,8 @@
 package com.example.moa.ui
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -7,8 +10,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -27,6 +34,9 @@ import com.example.moa.navigation.BottomNavTab
 import com.example.moa.navigation.navigateToBottomNavTab
 import com.example.moa.navigation.navigateToLoginAfterSessionExpired
 import com.example.moa.core.di.AppContainer
+import com.example.moa.core.push.PushNotifications
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.example.moa.feature.home.navigation.HomeRoute
 import com.example.moa.feature.onboarding.navigation.OnboardingRoute
 
@@ -43,6 +53,26 @@ fun MoaApp(navController: NavHostController = rememberNavController()) {
     // Refresh token rejected (TokenAuthenticator) → back to Login.
     LaunchedEffect(sessionStore) {
         sessionStore.expired.collect { navController.navigateToLoginAfterSessionExpired() }
+    }
+
+    // Push notifications: whenever someone is logged in (login, sign up, or app start with a saved
+    // session), save this phone's FCM token on the backend so it can send payment / budget alerts.
+    LaunchedEffect(sessionStore) {
+        sessionStore.session
+            .map { it?.user?.uid }
+            .distinctUntilChanged()
+            .collect { uid -> if (uid != null) AppContainer.pushRepository.registerThisDevice() }
+    }
+
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    var askedForNotifications by rememberSaveable { mutableStateOf(false) }
+    val inMainArea = currentTab != null
+    LaunchedEffect(inMainArea) {
+        if (inMainArea && !askedForNotifications && !PushNotifications.hasPermission(context)) {
+            askedForNotifications = true
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     Scaffold(

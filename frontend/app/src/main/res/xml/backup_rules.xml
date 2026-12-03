@@ -6,4 +6,6 @@
 <full-backup-content>
     <!-- Encrypted login session: its Android Keystore key can't be backed up, so never back it up. -->
     <exclude domain="sharedpref" path="moa_session_v2.xml" />
+    <!-- FCM token belongs to this device only. -->
+    <exclude domain="sharedpref" path="moa_push.xml" />
 </full-backup-content>

@@ -208,4 +208,8 @@
     <string name="transactions_empty_title">No transactions yet</string>
     <string name="transactions_empty_body">Connect your bank, then pull down to refresh.</string>
     <string name="transactions_empty_filtered">No payments in this pocket yet.</string>
+
+    <!-- Push notifications -->
+    <string name="push_channel_name">Spending alerts</string>
+    <string name="push_channel_description">New card payments and budget warnings for your pockets.</string>
 </resources>

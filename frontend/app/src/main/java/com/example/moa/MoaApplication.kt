@@ -6,12 +6,14 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.svg.SvgDecoder
 import com.example.moa.core.di.AppContainer
+import com.example.moa.core.push.PushNotifications
 
 class MoaApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
         AppContainer.init(this)
+        PushNotifications.createChannel(this)
     }
 
     /** Global Coil loader with SVG support for the design illustrations. */

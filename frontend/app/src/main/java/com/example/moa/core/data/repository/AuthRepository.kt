@@ -13,6 +13,7 @@ import com.example.moa.core.network.model.LoginRequest
 import com.example.moa.core.network.model.LogoutRequest
 import com.example.moa.core.network.model.ResetPasswordRequest
 import com.example.moa.core.network.model.SignUpRequest
+import com.example.moa.core.push.PushTokenProvider
 
 /** Email/password accounts handled by moa-backend (/auth/…). */
 interface AuthRepository {
@@ -41,6 +42,7 @@ class NetworkAuthRepository(
     private val authApi: AuthApi,
     private val moaApi: MoaApi,
     private val sessionStore: SessionStore,
+    private val pushTokenProvider: PushTokenProvider,
 ) : AuthRepository {
 
     override val isLoggedIn: Boolean get() = sessionStore.isLoggedIn
@@ -54,8 +56,9 @@ class NetworkAuthRepository(
         apiCall { authApi.signUp(SignUpRequest(name.trim(), email.trim(), password)) }.map { it.saveSession() }
 
     override suspend fun logOut() {
-        // TODO: send this phone's FCM token once push notifications are set up.
-        apiCall { moaApi.logOut(LogoutRequest()) }
+        // Send this phone's FCM token so the backend stops pushing this user's alerts here.
+        val fcmToken = pushTokenProvider.currentToken().orEmpty()
+        apiCall { moaApi.logOut(LogoutRequest(fcmToken = fcmToken)) }
         sessionStore.clear()
     }
 
