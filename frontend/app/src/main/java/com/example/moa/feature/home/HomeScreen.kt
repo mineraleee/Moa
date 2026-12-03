@@ -24,7 +24,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.moa.R
@@ -73,7 +74,9 @@ fun HomeScreen(
     val unreadNotificationCount by viewModel.unreadNotificationCount.collectAsStateWithLifecycle()
 
     // Runs each time Home becomes visible (e.g. back from Connect Bank) → fresh data.
-    LaunchedEffect(Unit) { viewModel.onScreenShown() }
+    // Every time Home is (re)shown: first open, back from another screen, and back from the
+    // background (e.g. after a push arrived while the app was closed) → fresh data and badge.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onScreenShown() }
 
     HomeContent(
         uiState = uiState,

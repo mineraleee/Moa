@@ -17,6 +17,7 @@ import com.example.moa.core.network.apiError
 import com.example.moa.core.util.SeoulZone
 import com.example.moa.feature.notifications.buildNotifications
 import com.example.moa.feature.notifications.isUnread
+import com.example.moa.core.push.PushEvents
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -151,6 +152,20 @@ class HomeViewModel(
 
     private var loadJob: Job? = null
 
+    init {
+        // A push arrived while the app is open (new payment / budget alert): reload quietly so the
+        // new transaction and the bell's unread badge show up without leaving Home.
+        viewModelScope.launch {
+            PushEvents.received.collect {
+                // A load already running may have started before the backend saved the new payment:
+                // let it finish, then load once more.
+                loadJob?.join()
+                onScreenShown()
+            }
+        }
+    }
+
+    /** First load, or a quiet reload when Home is shown again / the app comes back / a push arrives. */
     fun onScreenShown() {
         if (loadJob?.isActive == true) return
         loadJob = viewModelScope.launch {
