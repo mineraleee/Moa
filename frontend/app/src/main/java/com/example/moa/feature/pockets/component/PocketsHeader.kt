@@ -39,7 +39,6 @@ import java.util.Locale
 fun PocketsHeader(
     name: String?,
     initial: String,
-    monthYearLabel: String,
     monthShortLabel: String,
     /** Months to pick from, newest first. */
     months: List<YearMonth>,
@@ -64,7 +63,7 @@ fun PocketsHeader(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(R.string.pockets_monthly_overview, monthYearLabel),
+                text = stringResource(R.string.pockets_monthly_overview),
                 style = MoaTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 maxLines = 1,

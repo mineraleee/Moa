@@ -188,7 +188,6 @@ private fun PocketsBody(
         PocketsHeader(
             name = uiState.userName,
             initial = uiState.userInitial,
-            monthYearLabel = uiState.monthYearLabel,
             monthShortLabel = uiState.monthShortLabel,
             months = uiState.months,
             selectedMonth = uiState.shownMonth,
