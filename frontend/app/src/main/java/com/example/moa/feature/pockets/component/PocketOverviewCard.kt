@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.moa.R
@@ -102,12 +103,12 @@ fun PocketOverviewCard(
                 )
                 Spacer(Modifier.height(spacing.sm))
                 MoaProgressBar(progress = progress, color = statusColor, trackColor = colors.divider)
-                if (pocket.hasBudget) {
-                    Spacer(Modifier.height(spacing.xs))
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
+                Spacer(Modifier.height(spacing.xs))
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (pocket.hasBudget) {
                         Text(
                             text = if (progress >= 1f) {
                                 stringResource(R.string.pockets_over_by, (pocket.spent - pocket.budget).formatCompactWon())
@@ -121,6 +122,15 @@ fun PocketOverviewCard(
                             text = stringResource(R.string.pockets_percent, percent),
                             style = MoaTheme.typography.labelSmall,
                             color = colors.textPrimary,
+                        )
+                    } else {
+                        // Invisible placeholder: reserves one labelSmall line so every card is the same height.
+                        // Hidden from screen readers too.
+                        Text(
+                            text = "0",
+                            style = MoaTheme.typography.labelSmall,
+                            color = Color.Transparent,
+                            modifier = Modifier.clearAndSetSemantics {},
                         )
                     }
                 }
