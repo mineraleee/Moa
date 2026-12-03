@@ -19,10 +19,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // moa-backend URL. Default = laptop backend reached from a USB phone via
-        // `adb reverse tcp:8080 tcp:8080`. Override in gradle.properties:
-        //  moa.apiBaseUrl=https://<your-render-app>.onrender.com/
         val apiBaseUrl = providers.gradleProperty("moa.apiBaseUrl").getOrElse("http://127.0.0.1:8080/")
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
