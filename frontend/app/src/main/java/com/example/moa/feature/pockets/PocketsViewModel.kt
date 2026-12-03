@@ -3,19 +3,24 @@ package com.example.moa.feature.pockets
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moa.core.data.repository.PocketRepository
+import com.example.moa.core.data.repository.TransactionRepository
 import com.example.moa.core.di.AppContainer
+import com.example.moa.core.model.MonthlySpending
 import com.example.moa.core.model.Pocket
 import com.example.moa.core.model.PocketCategory
 import com.example.moa.core.network.ApiError
 import com.example.moa.core.network.apiError
 import com.example.moa.core.util.SeoulZone
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -30,7 +35,16 @@ data class PocketsUiState(
     /** A refresh failed → inline message, data stays visible. */
     val actionError: ApiError? = null,
     val userName: String? = null,
+    /** Pockets with THIS month's spent and today's budget (GET /pockets). */
     val pockets: List<Pocket> = emptyList(),
+    /** Months that have payments, newest first (from GET /transactions). */
+    val paymentMonths: List<YearMonth> = emptyList(),
+    /** Month picked in the header; null = this month. */
+    val selectedMonth: YearMonth? = null,
+    /** What was spent in [selectedMonth] when it is a past month (GET /summary?month=…). */
+    val pastSpending: MonthlySpending? = null,
+    /** A past month's numbers are loading. */
+    val isLoadingMonth: Boolean = false,
     /** True → the "Choose a pocket" picker sheet is open. */
     val isPickerOpen: Boolean = false,
     /** Non-null → the Set budget sheet is open for this pocket. */
@@ -46,15 +60,42 @@ data class PocketsUiState(
 
     val userInitial: String get() = userName?.trim()?.firstOrNull()?.uppercase() ?: "M"
 
-    /** "November 2026" */
-    val monthYearLabel: String get() = today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US))
+    val currentMonth: YearMonth get() = YearMonth.from(today)
 
-    /** "Nov" */
-    val monthShortLabel: String get() = today.format(DateTimeFormatter.ofPattern("MMM", Locale.US))
+    val shownMonth: YearMonth get() = selectedMonth ?: currentMonth
+
+    /**
+     * True → a past month is shown: only what was spent. Budgets are hidden because a pocket only
+     * stores today's budget, and Set Budget / Add Pocket only make sense for this month.
+     */
+    val isPastMonth: Boolean get() = shownMonth != currentMonth
+
+    /** Months for the header picker, newest first. This month is always there. */
+    val months: List<YearMonth> get() = (paymentMonths + currentMonth).distinct().sortedDescending()
+
+    /** "November 2026" */
+    val monthYearLabel: String get() = shownMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US))
+
+    /** "Nov", or "Nov 2025" for another year. */
+    val monthShortLabel: String get() = shortMonthLabel(shownMonth, currentMonth)
+
+    /** Pockets to draw: this month's as is; for a past month, that month's spent (0 if nothing). */
+    val shownPockets: List<Pocket>
+        get() {
+            if (!isPastMonth) return pockets
+            val spentByPocket = pastSpending?.spentByPocket.orEmpty()
+            return pockets.map { it.copy(spent = spentByPocket[it.id] ?: 0) }
+        }
+
+    /** pocketId → share of the past month's spending (0–100). Empty for this month. */
+    val shareOfMonth: Map<String, Int>
+        get() = if (isPastMonth) pastSpending?.percentOfTotalByPocket.orEmpty() else emptyMap()
 
     // ---- Summary over all pockets ----
     val totalBudget: Long get() = pockets.sumOf { it.budget }
-    val totalSpent: Long get() = pockets.sumOf { it.spent }
+    val totalSpent: Long
+        get() = if (isPastMonth) pastSpending?.totalSpent ?: 0 else pockets.sumOf { it.spent }
+    val pastPaymentCount: Int get() = pastSpending?.transactionCount ?: 0
     val hasBudget: Boolean get() = totalBudget > 0
     val remaining: Long get() = (totalBudget - totalSpent).coerceAtLeast(0)
     val overBy: Long get() = (totalSpent - totalBudget).coerceAtLeast(0)
@@ -62,8 +103,13 @@ data class PocketsUiState(
     val percentUsed: Int get() = (progress * 100).toInt()
 }
 
+/** "Nov" in [currentMonth]'s year, "Nov 2025" otherwise. */
+internal fun shortMonthLabel(month: YearMonth, currentMonth: YearMonth): String =
+    month.format(DateTimeFormatter.ofPattern(if (month.year == currentMonth.year) "MMM" else "MMM yyyy", Locale.US))
+
 class PocketsViewModel(
     private val pocketRepository: PocketRepository = AppContainer.pocketRepository,
+    private val transactionRepository: TransactionRepository = AppContainer.transactionRepository,
     userName: String? = AppContainer.authRepository.currentUser?.name?.takeIf { it.isNotBlank() },
 ) : ViewModel() {
 
@@ -71,6 +117,7 @@ class PocketsViewModel(
     val uiState: StateFlow<PocketsUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var monthJob: Job? = null
 
     /** Runs each time the tab becomes visible → fresh data. */
     fun onScreenShown() {
@@ -78,7 +125,7 @@ class PocketsViewModel(
         loadJob = viewModelScope.launch {
             val firstLoad = !_uiState.value.hasData
             if (firstLoad) _uiState.update { it.copy(isLoading = true, loadError = null) }
-            loadPockets(asLoadError = firstLoad)
+            loadAll(asLoadError = firstLoad)
             _uiState.update { it.copy(isLoading = false) }
         }
     }
@@ -93,12 +140,44 @@ class PocketsViewModel(
         if (_uiState.value.isRefreshing) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, actionError = null) }
-            loadPockets(asLoadError = false)
+            loadAll(asLoadError = false)
             _uiState.update { it.copy(isRefreshing = false) }
         }
     }
 
     fun onDismissActionError() = _uiState.update { it.copy(actionError = null) }
+
+    // ---- Month picker ----
+
+    fun onMonthSelected(month: YearMonth) {
+        val state = _uiState.value
+        if (month == state.shownMonth) return
+        monthJob?.cancel()
+        if (month == state.currentMonth) {
+            _uiState.update { it.copy(selectedMonth = null, pastSpending = null, isLoadingMonth = false) }
+            return
+        }
+        val previousMonth = state.selectedMonth
+        val previousSpending = state.pastSpending
+        _uiState.update {
+            it.copy(selectedMonth = month, pastSpending = null, isLoadingMonth = true, actionError = null)
+        }
+        monthJob = viewModelScope.launch {
+            pocketRepository.getMonthlySpending(month)
+                .onSuccess { spending -> _uiState.update { it.copy(pastSpending = spending, isLoadingMonth = false) } }
+                .onFailure { e ->
+                    // Go back to the month that was showing, with its numbers.
+                    _uiState.update {
+                        it.copy(
+                            selectedMonth = previousMonth,
+                            pastSpending = previousSpending,
+                            isLoadingMonth = false,
+                            actionError = e.apiError,
+                        )
+                    }
+                }
+        }
+    }
 
     // ---- Add pocket ----
 
@@ -164,6 +243,30 @@ class PocketsViewModel(
                 }
         }
     }
+
+    /** Pockets + the months that have payments + (if a past month is picked) that month's spending. */
+    private suspend fun loadAll(asLoadError: Boolean): Unit = coroutineScope {
+        val months = async { loadPaymentMonths() }
+        val pastMonth = _uiState.value.let { state -> state.selectedMonth?.takeIf { state.isPastMonth } }
+        val past = pastMonth?.let { month -> async { pocketRepository.getMonthlySpending(month) } }
+
+        loadPockets(asLoadError)
+        months.await()?.let { list -> _uiState.update { it.copy(paymentMonths = list) } }
+        past?.await()
+            ?.onSuccess { spending ->
+                // Ignore it if another month was picked meanwhile.
+                _uiState.update { if (it.selectedMonth == spending.month) it.copy(pastSpending = spending) else it }
+            }
+            ?.onFailure { e -> _uiState.update { it.copy(actionError = e.apiError) } }
+    }
+
+    /** Months with at least one payment, newest first; null if the call failed (keep the old list). */
+    private suspend fun loadPaymentMonths(): List<YearMonth>? =
+        transactionRepository.getTransactions().getOrNull()
+            ?.filter { it.isDebit }
+            ?.mapNotNull { txn -> txn.approvedAt?.atZoneSameInstant(SeoulZone)?.let(YearMonth::from) }
+            ?.distinct()
+            ?.sortedDescending()
 
     private suspend fun loadPockets(asLoadError: Boolean) {
         pocketRepository.getPockets()

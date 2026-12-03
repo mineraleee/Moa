@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -127,6 +128,59 @@ fun PocketsSummaryCard(
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Summary for a past month: only what was spent. No budget, progress bar or actions, because a
+ * pocket only stores today's budget.
+ */
+@Composable
+fun PastMonthSummaryCard(
+    spent: Long,
+    monthLabel: String,
+    paymentCount: Int,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MoaTheme.colors
+    val spacing = MoaTheme.spacing
+
+    MoaCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(spacing.lg),
+    ) {
+        Column {
+            Text(
+                text = stringResource(R.string.pockets_total_spent_in, monthLabel),
+                style = MoaTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+            )
+            Spacer(Modifier.height(spacing.xxs))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    // "—" while the month loads, so the old month's total never shows under the new label.
+                    text = if (isLoading) "—" else spent.formatWon(),
+                    style = MoaTheme.typography.amountLarge.copy(fontSize = 32.sp, lineHeight = 40.sp),
+                    color = colors.textPrimary,
+                )
+                if (!isLoading) {
+                    Spacer(Modifier.width(spacing.xs))
+                    Text(
+                        text = pluralStringResource(R.plurals.pockets_payment_count, paymentCount, paymentCount),
+                        style = MoaTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(spacing.sm))
+            Text(
+                text = stringResource(R.string.pockets_past_month_note),
+                style = MoaTheme.typography.bodySmall,
+                color = colors.textSecondary,
+            )
         }
     }
 }

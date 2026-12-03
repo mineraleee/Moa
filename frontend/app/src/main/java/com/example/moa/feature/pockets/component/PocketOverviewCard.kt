@@ -36,13 +36,18 @@ import com.example.moa.core.util.formatWon
 /**
  * Pocket card for the Pockets tab: like the shared `PocketCard`, plus a status badge
  * (Safe / 84% / Over) and a "left / over" + percent footer.
+ *
+ * [shareOfMonth] non-null → a past month: only what was spent and its share of that month.
+ * No budget, badge or progress bar, because a pocket only stores today's budget.
  */
 @Composable
 fun PocketOverviewCard(
     pocket: Pocket,
     modifier: Modifier = Modifier,
+    shareOfMonth: Int? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val showBudget = shareOfMonth == null
     val colors = MoaTheme.colors
     val spacing = MoaTheme.spacing
     val progress = pocket.progress
@@ -77,7 +82,7 @@ fun PocketOverviewCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (pocket.hasBudget) {
+                    if (showBudget && pocket.hasBudget) {
                         StatusBadge(
                             text = pocketStatusLabel(progress),
                             color = statusColor,
@@ -93,45 +98,48 @@ fun PocketOverviewCard(
                     maxLines = 1,
                 )
                 Text(
-                    text = if (pocket.hasBudget) {
-                        "/" + pocket.budget.formatWon()
-                    } else {
-                        stringResource(R.string.pockets_budget_not_set)
+                    text = when {
+                        shareOfMonth != null -> stringResource(R.string.pockets_share_of_month, shareOfMonth)
+                        pocket.hasBudget -> "/" + pocket.budget.formatWon()
+                        else -> stringResource(R.string.pockets_budget_not_set)
                     },
                     style = MoaTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
-                Spacer(Modifier.height(spacing.sm))
-                MoaProgressBar(progress = progress, color = statusColor, trackColor = colors.divider)
-                Spacer(Modifier.height(spacing.xs))
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (pocket.hasBudget) {
-                        Text(
-                            text = if (progress >= 1f) {
-                                stringResource(R.string.pockets_over_by, (pocket.spent - pocket.budget).formatCompactWon())
-                            } else {
-                                stringResource(R.string.pockets_left, (pocket.budget - pocket.spent).formatCompactWon())
-                            },
-                            style = MoaTheme.typography.labelSmall,
-                            color = statusColor,
-                        )
-                        Text(
-                            text = stringResource(R.string.pockets_percent, percent),
-                            style = MoaTheme.typography.labelSmall,
-                            color = colors.textPrimary,
-                        )
-                    } else {
-                        // Invisible placeholder: reserves one labelSmall line so every card is the same height.
-                        // Hidden from screen readers too.
-                        Text(
-                            text = "0",
-                            style = MoaTheme.typography.labelSmall,
-                            color = Color.Transparent,
-                            modifier = Modifier.clearAndSetSemantics {},
-                        )
+                // Past month: no budget → no progress bar or left/over footer.
+                if (showBudget) {
+                    Spacer(Modifier.height(spacing.sm))
+                    MoaProgressBar(progress = progress, color = statusColor, trackColor = colors.divider)
+                    Spacer(Modifier.height(spacing.xs))
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (pocket.hasBudget) {
+                            Text(
+                                text = if (progress >= 1f) {
+                                    stringResource(R.string.pockets_over_by, (pocket.spent - pocket.budget).formatCompactWon())
+                                } else {
+                                    stringResource(R.string.pockets_left, (pocket.budget - pocket.spent).formatCompactWon())
+                                },
+                                style = MoaTheme.typography.labelSmall,
+                                color = statusColor,
+                            )
+                            Text(
+                                text = stringResource(R.string.pockets_percent, percent),
+                                style = MoaTheme.typography.labelSmall,
+                                color = colors.textPrimary,
+                            )
+                        } else {
+                            // Invisible placeholder: reserves one labelSmall line so every card is the same height.
+                            // Hidden from screen readers too.
+                            Text(
+                                text = "0",
+                                style = MoaTheme.typography.labelSmall,
+                                color = Color.Transparent,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                        }
                     }
                 }
             }

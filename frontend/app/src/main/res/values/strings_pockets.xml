@@ -2,7 +2,7 @@
 <resources>
     <!-- Pockets tab -->
     <string name="pockets_greeting">Hello, %1$s!</string>
-    <string name="pockets_monthly_overview">Monthly Overview • %1$s</string>
+    <string name="pockets_monthly_overview">Monthly Overview</string>
     <string name="pockets_total_spent">Total Pocket Spent</string>
     <string name="pockets_percent_used">%1$d%% used</string>
     <string name="pockets_remaining">%1$s remaining</string>
@@ -21,6 +21,13 @@
     <string name="pockets_percent">%1$d%%</string>
     <string name="pockets_budget_not_set">No budget set</string>
     <string name="cd_pockets_month_picker">Select month</string>
+    <string name="pockets_total_spent_in">Spent in %1$s</string>
+    <string name="pockets_share_of_month">%1$d%% of the month</string>
+    <string name="pockets_past_month_note">Budgets only apply to the current month.</string>
+    <plurals name="pockets_payment_count">
+        <item quantity="one">%1$d payment</item>
+        <item quantity="other">%1$d payments</item>
+    </plurals>
 
     <!-- Add pocket sheet -->
     <string name="add_pocket_title">Create New Pocket</string>

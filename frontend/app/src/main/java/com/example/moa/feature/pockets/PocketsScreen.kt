@@ -39,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.moa.R
 import com.example.moa.core.designsystem.component.MoaPrimaryButton
 import com.example.moa.core.designsystem.theme.MoaTheme
+import com.example.moa.core.model.MonthlySpending
 import com.example.moa.core.model.Pocket
 import com.example.moa.core.network.ApiError
 import com.example.moa.core.ui.ApiErrorText
@@ -46,12 +47,14 @@ import com.example.moa.core.ui.SetBudgetSheet
 import com.example.moa.core.ui.message
 import com.example.moa.feature.pockets.component.AddPocketSheet
 import com.example.moa.feature.pockets.component.NewPocketCard
+import com.example.moa.feature.pockets.component.PastMonthSummaryCard
 import com.example.moa.feature.pockets.component.PocketOverviewCard
 import com.example.moa.feature.pockets.component.PocketPickerSheet
 import com.example.moa.feature.pockets.component.PocketsHeader
 import com.example.moa.feature.pockets.component.PocketsSectionHeader
 import com.example.moa.feature.pockets.component.PocketsSummaryCard
 import java.time.LocalDate
+import java.time.YearMonth
 
 @Composable
 fun PocketsScreen(
@@ -68,6 +71,7 @@ fun PocketsScreen(
         actions = PocketsActions(
             onRefresh = viewModel::onRefresh,
             onRetry = viewModel::onRetry,
+            onMonthSelected = viewModel::onMonthSelected,
             onDismissActionError = viewModel::onDismissActionError,
             onPocketClick = onPocketClick,
             onSetBudgetClick = viewModel::openPicker,
@@ -89,8 +93,8 @@ data class PocketsActions(
     val onDismissActionError: () -> Unit = {},
     /** TODO(Pocket Detail): navigate to the detail screen of this pocket. */
     val onPocketClick: (Pocket) -> Unit = {},
-    /** TODO(Fase 2): month picker — visual only for now. */
-    val onMonthClick: () -> Unit = {},
+    /** Header month picker: this month → live pockets; a past month → only what was spent. */
+    val onMonthSelected: (YearMonth) -> Unit = {},
     /** Opens the "Choose a pocket" picker; the chosen pocket's budget is then edited. */
     val onSetBudgetClick: () -> Unit = {},
     val onPickerDismiss: () -> Unit = {},
@@ -129,7 +133,7 @@ fun PocketsContent(
             )
 
             else -> PullToRefreshBox(
-                isRefreshing = uiState.isRefreshing,
+                isRefreshing = uiState.isRefreshing || uiState.isLoadingMonth,
                 onRefresh = actions.onRefresh,
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -186,7 +190,9 @@ private fun PocketsBody(
             initial = uiState.userInitial,
             monthYearLabel = uiState.monthYearLabel,
             monthShortLabel = uiState.monthShortLabel,
-            onMonthClick = actions.onMonthClick,
+            months = uiState.months,
+            selectedMonth = uiState.shownMonth,
+            onMonthSelected = actions.onMonthSelected,
         )
 
         uiState.actionError?.let { error ->
@@ -195,16 +201,25 @@ private fun PocketsBody(
         }
 
         Spacer(Modifier.height(spacing.lg))
-        PocketsSummaryCard(
-            spent = uiState.totalSpent,
-            budget = uiState.totalBudget,
-            percentUsed = uiState.percentUsed,
-            progress = uiState.progress,
-            remaining = uiState.remaining,
-            overBy = uiState.overBy,
-            onSetBudgetClick = actions.onSetBudgetClick,
-            onAddPocketClick = actions.onAddPocketClick,
-        )
+        if (uiState.isPastMonth) {
+            PastMonthSummaryCard(
+                spent = uiState.totalSpent,
+                monthLabel = uiState.monthYearLabel,
+                paymentCount = uiState.pastPaymentCount,
+                isLoading = uiState.pastSpending == null,
+            )
+        } else {
+            PocketsSummaryCard(
+                spent = uiState.totalSpent,
+                budget = uiState.totalBudget,
+                percentUsed = uiState.percentUsed,
+                progress = uiState.progress,
+                remaining = uiState.remaining,
+                overBy = uiState.overBy,
+                onSetBudgetClick = actions.onSetBudgetClick,
+                onAddPocketClick = actions.onAddPocketClick,
+            )
+        }
 
         Spacer(Modifier.height(spacing.xl))
         PocketsSectionHeader(title = stringResource(R.string.pockets_your_pockets), count = uiState.pockets.size)
@@ -218,7 +233,9 @@ private fun PocketsBody(
             Spacer(Modifier.height(spacing.sm))
         }
         PocketGrid(
-            pockets = uiState.pockets,
+            pockets = uiState.shownPockets,
+            // Past month: each pocket's share of that month instead of its budget; no "+ New Pocket".
+            shareOfMonth = if (uiState.isPastMonth) uiState.shareOfMonth else null,
             onPocketClick = actions.onPocketClick,
             onNewPocketClick = actions.onAddPocketClick,
         )
@@ -226,10 +243,14 @@ private fun PocketsBody(
     }
 }
 
-/** Two-column grid; the last slot is always the "+ New Pocket" card. */
+/**
+ * Two-column grid. This month: the last slot is the "+ New Pocket" card.
+ * Past month ([shareOfMonth] non-null): no "+ New Pocket", cards show their share of the month.
+ */
 @Composable
 private fun PocketGrid(
     pockets: List<Pocket>,
+    shareOfMonth: Map<String, Int>?,
     onPocketClick: (Pocket) -> Unit,
     onNewPocketClick: () -> Unit,
 ) {
@@ -238,7 +259,7 @@ private fun PocketGrid(
     // Tallest pocket card seen so far; "+ New Pocket" is sized to match it.
     var cardHeightPx by remember(pockets) { mutableIntStateOf(0) }
     // null = the "+ New Pocket" slot
-    val slots: List<Pocket?> = pockets + null
+    val slots: List<Pocket?> = if (shareOfMonth != null) pockets else pockets + null
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         slots.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -246,6 +267,7 @@ private fun PocketGrid(
                     if (pocket != null) {
                         PocketOverviewCard(
                             pocket = pocket,
+                            shareOfMonth = shareOfMonth?.let { it[pocket.id] ?: 0 },
                             onClick = { onPocketClick(pocket) },
                             modifier = Modifier
                                 .weight(1f)
@@ -381,6 +403,35 @@ private fun PocketsContentEditingPreview() {
                 userName = "CAUde",
                 pockets = PocketsMockData.pockets,
                 editingPocket = PocketsMockData.pockets.first(),
+            ),
+            actions = PocketsActions(),
+        )
+    }
+}
+
+/** "Oct" picked in the header: only what was spent, no budgets or actions. */
+@Preview(showBackground = true, widthDp = 402, heightDp = 1100)
+@Composable
+private fun PocketsPastMonthPreview() {
+    val october = YearMonth.of(2026, 10)
+    val spent = PocketsMockData.pockets.associate { it.id to it.spent / 2 }
+    val total = spent.values.sum()
+    MoaTheme {
+        PocketsContent(
+            uiState = PocketsUiState(
+                today = previewToday,
+                isLoading = false,
+                userName = "CAUde",
+                pockets = PocketsMockData.pockets,
+                paymentMonths = listOf(YearMonth.from(previewToday), october),
+                selectedMonth = october,
+                pastSpending = MonthlySpending(
+                    month = october,
+                    totalSpent = total,
+                    transactionCount = 23,
+                    spentByPocket = spent,
+                    percentOfTotalByPocket = spent.mapValues { (_, s) -> (s * 100 / total).toInt() },
+                ),
             ),
             actions = PocketsActions(),
         )
