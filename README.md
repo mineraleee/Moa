@@ -149,21 +149,33 @@ Screen (Compose) → ViewModel (StateFlow UI state) → Repository → Retrofit 
 
 ---
 
-## Developer notes
+## Want to run the backend on your own laptop?
 
-<details>
-<summary><b>Use a local backend instead of the deployed one</b></summary>
+You don't have to: the app already works with the deployed backend. But if you'd like to run everything
+locally (to change the backend, read its logs, or avoid the slow first request), here's how.
 
-1. Run moa-backend on your laptop as described in its README (`http://localhost:8080`).
-2. In `frontend/gradle.properties`, change the URL. Keep the trailing `/`.
-   - **Phone over USB:** `moa.apiBaseUrl=http://127.0.0.1:8080/`, then run
-     `adb reverse tcp:8080 tcp:8080`. Run it again whenever the cable is unplugged.
-   - **Emulator:** `moa.apiBaseUrl=http://10.0.2.2:8080/`
-3. Sync Gradle and run the app again.
+**1. Start the backend.** Clone [ava-builds/moa-backend](https://github.com/ava-builds/moa-backend) and
+follow its README: add `serviceAccountKey.json` and `.env` (including `FIREBASE_WEB_API_KEY`), then run it.
+When `http://localhost:8080/health` returns `{"status":"ok"}`, it's ready.
 
-Plain `http://` is only allowed for `127.0.0.1`, `localhost` and `10.0.2.2`. Any other server must use `https://`.
+> Your `google-services.json` must come from the **same Firebase project** as the backend's
+> `serviceAccountKey.json`, otherwise push notifications won't arrive.
 
-</details>
+**2. Point the app to your laptop.** In [`frontend/gradle.properties`](frontend/gradle.properties), change
+`moa.apiBaseUrl` (keep the trailing `/`):
+
+| Running the app on | Set | Also do |
+|---|---|---|
+| A phone over USB | `moa.apiBaseUrl=http://127.0.0.1:8080/` | Run `adb reverse tcp:8080 tcp:8080`. Run it again whenever you unplug the cable or restart the phone. |
+| The emulator | `moa.apiBaseUrl=http://10.0.2.2:8080/` | Nothing else. |
+
+**3. Sync Gradle and run the app again.**
+
+To check the connection, open Chrome on the phone or emulator and go to the same address followed by
+`health` (for example `http://127.0.0.1:8080/health`). You should see `{"status":"ok"}`.
+
+When you're done, set `moa.apiBaseUrl` back to the deployed URL. Plain `http://` only works for
+`127.0.0.1`, `localhost` and `10.0.2.2`. Any other server needs `https://`.
 
 ---
 
