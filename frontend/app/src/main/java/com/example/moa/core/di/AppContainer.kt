@@ -1,6 +1,7 @@
 package com.example.moa.core.di
 
 import android.content.Context
+import com.example.moa.core.data.NotificationReadStore
 import com.example.moa.core.data.repository.AuthRepository
 import com.example.moa.core.data.repository.BankRepository
 import com.example.moa.core.data.repository.ExchangeRateRepository
@@ -44,4 +45,6 @@ object AppContainer {
     val transactionRepository: TransactionRepository by lazy { NetworkTransactionRepository(moaApi) }
 
     val exchangeRateRepository: ExchangeRateRepository by lazy { NetworkExchangeRateRepository(moaApi) }
+
+    val notificationReadStore: NotificationReadStore by lazy { NotificationReadStore(appContext) }
 }
