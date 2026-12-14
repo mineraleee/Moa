@@ -46,7 +46,24 @@ It is **already deployed**, so you don't need to run it.
 
 ---
 
+## Download the app
+
+Just want to try Moa? Install the APK, no Android Studio needed. Get it from either place:
+
+- **Release [v1.0.0](https://github.com/mineraleee/Moa/releases/tag/v1.0.0)**: download `moa-v1.0.apk` from the *Assets* list.
+- **In this repository**: [`frontend/app/release/moa-v1.0.apk`](frontend/app/release/moa-v1.0.apk), then tap **Download raw file**.
+
+To install it:
+
+1. Download the APK on an Android phone running **Android 14 or newer**.
+2. Open the file. If Android asks, allow your browser or file manager to **install unknown apps**.
+3. Tap **Install**, open Moa, and sign up. To connect a bank, use a demo account from [Try it](#5-try-it).
+
+---
+
 ## Getting started
+
+Want to build the app yourself instead? Follow these steps.
 
 ### 1. Requirements
 
